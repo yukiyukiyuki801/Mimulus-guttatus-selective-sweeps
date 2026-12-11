@@ -1,0 +1,15 @@
+// Search specifications for ML optimization; not Bayesian priors
+[PARAMETERS]
+1 NA0 logunif 200 20000000 output bounded
+1 NA1 logunif 200 20000000 output bounded
+1 NA2 logunif 200 20000000 output bounded
+1 ND0 logunif 200 20000000 output bounded
+1 ND1 logunif 200 20000000 output bounded
+1 ND2 logunif 200 20000000 output bounded
+1 NROOT logunif 200 20000000 output bounded
+1 TSPLIT logunif 1000 5000000 output bounded
+1 TA2 logunif 1 TSPLIT output ParamInRange
+1 TA1 logunif 1 TA2 output ParamInRange
+1 TD2 logunif 1 TSPLIT output ParamInRange
+1 TD1 logunif 1 TD2 output ParamInRange
+[COMPLEX PARAMETERS]

@@ -1,0 +1,76 @@
+// Q7b (23 Nov 2026): forward sweep stage, started from an msprime snapshot of both groups at onset.
+// Defines (-d): TS_IN, TMP, TS_OUT, SCHED (schedule file: tick n0 n1 m01 m10), MODE ("standing"|"denovo"), SEL_ID, POS, SEL (scaled
+// homozygote coefficient, h = 0.5), FOCAL (0 = ancestral group p0, 1 = derived group p1), TAU (ticks after fixation), MAXT, MAXRESTART,
+// L, RREC (scaled recombination rate).
+// Fixation-anchored sampling: the run stops TAU ticks after the selected allele first fixes in the focal group.
+initialize() {
+	initializeSLiMModelType("WF");
+	initializeTreeSeq();
+	initializeMutationRate(0.0);
+	initializeMutationType("m0", 0.5, "f", 0.0);   // neutral (msprime SLiMMutationModel type 0)
+	initializeMutationType("m2", 0.5, "f", SEL);   // selected
+	m2.convertToSubstitution = F;
+	initializeGenomicElementType("g1", m0, 1.0);
+	initializeGenomicElement(g1, 0, L - 1);
+	initializeRecombinationRate(RREC);
+}
+function (void)setupSelection(void) {
+	if (MODE == "standing") {
+		m = sim.mutations[sim.mutations.id == SEL_ID];
+		if (size(m) != 1) stop("selected standing mutation not found: " + SEL_ID);
+		m.setMutationType(m2); m.setSelectionCoeff(SEL);
+	} else {
+		fp = sim.subpopulations[FOCAL];
+		target = sample(fp.haplosomes, 1);
+		target.addNewDrawnMutation(m2, POS);
+	}
+}
+function (void)applySchedule(integer t) {
+	i = max(which(SCH_T <= t));
+	p0.setSubpopulationSize(SCH_N0[i]); p1.setSubpopulationSize(SCH_N1[i]);
+	p0.setMigrationRates(p1, SCH_M01[i]); p1.setMigrationRates(p0, SCH_M10[i]);
+}
+1 late() {
+	sim.readFromPopulationFile(TS_IN);
+	lines = readFile(SCHED);
+	defineGlobal("SCH_T", asInteger(sapply(lines, "strsplit(applyValue, ' ')[0];")));
+	defineGlobal("SCH_N0", asInteger(sapply(lines, "strsplit(applyValue, ' ')[1];")));
+	defineGlobal("SCH_N1", asInteger(sapply(lines, "strsplit(applyValue, ' ')[2];")));
+	defineGlobal("SCH_M01", asFloat(sapply(lines, "strsplit(applyValue, ' ')[3];")));
+	defineGlobal("SCH_M10", asFloat(sapply(lines, "strsplit(applyValue, ' ')[4];")));
+	sim.treeSeqOutput(TMP);             // state before selection, for restarts after loss
+	setupSelection();
+	defineGlobal("FIXT", -1); defineGlobal("RESTARTS", 0); defineGlobal("TIMEOUTS", 0);
+	applySchedule(2);
+}
+function (void)restart(string reason) {
+	if (reason == "timeout") defineGlobal("TIMEOUTS", TIMEOUTS + 1);
+	defineGlobal("RESTARTS", RESTARTS + 1);
+	if (RESTARTS > MAXRESTART) { writeFile(TS_OUT + ".failed", "restarts_exceeded " + reason); community.simulationFinished(); return; }
+	sim.readFromPopulationFile(TMP);
+	setSeed(rdunif(1, 0, 2000000000) + RESTARTS);
+	setupSelection();
+	defineGlobal("FIXT", -1);
+	applySchedule(2);
+}
+// Local adaptation (user decision 24 Nov 2026): the selected allele is beneficial only in the focal group; neutral in the paired group.
+mutationEffect(m2) { if (individual.subpopulation.id == FOCAL) return effect; return 1.0; }
+2:100000000 early() { applySchedule(community.tick); }
+2:100000000 late() {
+	mut = sim.mutationsOfType(m2);
+	if (size(mut) == 0) { restart("lost"); return; }
+	if (FIXT < 0) {
+		f = sim.mutationFrequencies(sim.subpopulations[FOCAL], mut);
+		if (f == 1.0) defineGlobal("FIXT", community.tick);
+	}
+	if (FIXT >= 0) {
+		if (community.tick >= FIXT + TAU) {
+			sim.treeSeqOutput(TS_OUT, metadata=Dictionary("fix_tick", FIXT, "end_tick", community.tick, "restarts", RESTARTS,
+				"timeouts", TIMEOUTS, "sel_position", mut.position, "sel_origin_tick", mut.originTick,
+				"focal_freq_end", sim.mutationFrequencies(sim.subpopulations[FOCAL], mut),
+				"other_freq_end", sim.mutationFrequencies(sim.subpopulations[1 - FOCAL], mut)));
+			community.simulationFinished();
+		}
+	} else if (community.tick > MAXT) restart("timeout");
+}
+100000000 late() { writeFile(TS_OUT + ".failed", "max_tick_reached"); community.simulationFinished(); }

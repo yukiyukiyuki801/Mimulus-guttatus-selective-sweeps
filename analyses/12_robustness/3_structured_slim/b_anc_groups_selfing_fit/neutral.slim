@@ -1,0 +1,15 @@
+initialize() {
+ initializeSLiMModelType("WF");initializeTreeSeq(timeUnit="generations");initializeMutationRate(0.0);
+ initializeMutationType("m1",0.5,"f",0.0);initializeGenomicElementType("g1",m1,1.0);
+ initializeGenomicElement(g1,0,549999);initializeRecombinationRate(R);source(DEMOGRAPHY_FILE);
+}
+1 early() {sim.addSubpop("p1",NROOT);community.rescheduleScriptBlock(s1,start=END_TICK,end=END_TICK);}
+early() {
+ demographicChanges();
+ if (sim.cycle==STRUCT_TICK) {
+  for (j in seqAlong(INIT_SIZES)) sim.addSubpopSplit(100+j,asInteger(INIT_SIZES[j]),p1);
+  p1.setSubpopulationSize(0);applyMating();
+ }
+}
+late() {if (sim.cycle%1000==0) writeFile(OUT+"/progress.tsv",paste(c(sim.cycle,END_TICK,sum(sim.subpopulations.individualCount)),sep="\t"),append=T);}
+s1 100000 late() {sim.treeSeqOutput(OUT+"/neutral.trees");sim.simulationFinished();}

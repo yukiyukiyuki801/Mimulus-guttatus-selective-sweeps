@@ -1,0 +1,103 @@
+// C4b v4 (calibrated, Q=20): v3 plus native selfing (SELF, all demes), a core size change to NCNOW at tick
+// TCH (if within the run), and a neutral scenario N (no selected allele; output at the present unconditionally).
+// Original v3 header follows. 1-D stepping-stone range expansion with a sweep, SLiM 5 WF.
+// Starts from an msprime coalescent core (INIT). The expansion starts at tick 1; the present is tick TEXP (scaled), so far demes are
+// sampled TEXP*(1-FRAC) after the last colonisation, as in the neutral runs.
+// B: one new beneficial copy (m2) is added to the founders of deme KSRC when it is colonised; favoured in all demes.
+// C (-style standing variant): neutral candidate mutations (m1) arise at CMU only in the central 50 kb (250,000-299,999), and
+//    exist in the initial core; when deme KSRC is colonised one m1 variant is chosen uniformly among those present in deme KSRC with
+//    metapopulation frequency 0.01-0.20, and becomes m2, favoured only in demes >= KSRC.
+// Both: the state at onset is saved; if the selected allele is lost, the run reloads that state and retries (B: new copy; C: re-pick),
+// up to MAXRETRY times. Migration rates are re-applied after every reload. Output at the present only if the pooled frequency in
+// demes K, K-1, K-2 is >= 0.9.
+initialize() {
+	setSeed(SEEDV);
+	initializeTreeSeq();
+	initializeMutationRate(c(0.0, CMU, 0.0), c(249999, 299999, 549999));
+	initializeMutationType("m1", 0.5, "f", 0.0);
+	initializeMutationType("m2", 0.5, "f", SEL);
+	m2.convertToSubstitution = F;
+	initializeGenomicElementType("g1", m1, 1.0);
+	initializeGenomicElement(g1, 0, 549999);
+	initializeRecombinationRate(RREC);
+	defineConstant("POS", 275000);
+	defineConstant("MAXRETRY", 200);
+	defineGlobal("TCOL", c(0, sapply(1:K, "asInteger(1 + (applyValue - 1) * TEXP * FRAC / (K - 1));")));
+	defineGlobal("TONSET", -1); defineGlobal("TFIX", -1); defineGlobal("FONSET", -1.0); defineGlobal("NRETRY", 0); defineGlobal("NELIG", 0); defineGlobal("SELPOS", POS);
+}
+function (void) setMig(void) {
+	for (sp in sim.subpopulations) sp.setSelfingRate(SELF);
+	for (i in 1:K) {
+		pi = sim.subpopulations[sim.subpopulations.id == i]; pp = sim.subpopulations[sim.subpopulations.id == i - 1];
+		if (size(pi) & size(pp)) { pi.setMigrationRates(pp, MIG); pp.setMigrationRates(pi, MIG); }
+	}
+}
+function (logical) startSelection(void) {
+	pi = sim.subpopulations[sim.subpopulations.id == KSRC];
+	if (SCEN == "B") { pi.haplosomes[0:0].addNewDrawnMutation(m2, POS); defineGlobal("FONSET", 1.0 / (2 * sum(sim.subpopulations.individualCount))); return T; }
+	cand = sim.mutationsOfType(m1);
+	if (size(cand) == 0) return F;
+	present = unique(pi.haplosomes.mutationsOfType(m1), preserveOrder=F);
+	if (size(present) == 0) return F;
+	fq = sim.mutationFrequencies(NULL, present);
+	el = present[fq >= 0.01 & fq <= 0.2];
+	defineGlobal("NELIG", size(el));
+	if (size(el) == 0) return F;
+	mk = sample(el, 1); defineGlobal("FONSET", sim.mutationFrequencies(NULL, mk)); defineGlobal("SELPOS", mk.position);
+	mk.setMutationType(m2); mk.setSelectionCoeff(SEL);
+	return T;
+}
+1 late() {
+	sim.readFromPopulationFile(INIT);
+	p0.setSelfingRate(SELF);
+	defineGlobal("STATEFILE", OUT + ".state.trees");
+}
+s1 2:10000000 early() {
+	g = sim.cycle;
+	for (i in 1:K) {
+		if (g == TCOL[i] + 1) {
+			sim.addSubpopSplit(i, FOUND, sim.subpopulations[sim.subpopulations.id == i - 1]);
+			sim.subpopulations[sim.subpopulations.id == i].setSelfingRate(SELF);
+			setMig();
+			if (i == KSRC & SCEN != "N") {
+				sim.treeSeqOutput(STATEFILE);
+				if (!startSelection()) { catn("NOELIGIBLE " + g); sim.simulationFinished(); return; }
+				defineGlobal("TONSET", g);
+			}
+		}
+		if (g == TCOL[i] + 1 + BOT) sim.subpopulations[sim.subpopulations.id == i].setSubpopulationSize(ND);
+	}
+	if (g == TCH) p0.setSubpopulationSize(NCNOW);
+}
+mutationEffect(m2) {
+	if (SCEN == "B") return effect;
+	if (TONSET < 0 | subpop.id < KSRC) return 1.0;
+	return effect;
+}
+s2 2:10000000 late() {
+	if (SCEN == "N") {
+		if (sim.cycle >= TEXP) { catn("SAMPLED " + sim.cycle + " neutral selpos -1"); sim.treeSeqOutput(OUT); sim.simulationFinished(); }
+		return;
+	}
+	if (TONSET < 0) return;
+	muts = sim.mutationsOfType(m2);
+	if (size(muts) == 0) {
+		defineGlobal("NRETRY", NRETRY + 1);
+		if (NRETRY > MAXRETRY) { catn("LOST_AFTER_RETRIES " + sim.cycle); sim.simulationFinished(); return; }
+		sim.readFromPopulationFile(STATEFILE); setSeed(rdunif(1, 0, asInteger(2^62) - 1)); setMig();
+		if (!startSelection()) { catn("NOELIGIBLE_RETRY " + sim.cycle); sim.simulationFinished(); }
+		defineGlobal("TFIX", -1); return;
+	}
+	if (sim.cycle > TCOL[K] + 1) {
+		fs = sapply(c(K, K - 1, K - 2), "sim.subpopulations[sim.subpopulations.id == applyValue].haplosomes.countOfMutationsOfType(m2);");
+		ns = sapply(c(K, K - 1, K - 2), "2 * sim.subpopulations[sim.subpopulations.id == applyValue].individualCount;");
+		f = sum(fs) / sum(ns);
+		if (f == 1.0 & TFIX < 0) defineGlobal("TFIX", sim.cycle);
+		if (f < 1.0) defineGlobal("TFIX", -1);
+		if (sim.cycle >= TEXP) {
+			if (f >= 0.9) { catn("SAMPLED " + sim.cycle + " onset " + TONSET + " fix " + TFIX + " freq " + f + " fonset " + FONSET + " retries " + NRETRY + " nelig " + NELIG + " selpos " + SELPOS); sim.treeSeqOutput(OUT); }
+			else catn("NOTSWEPT " + sim.cycle + " freq " + f + " retries " + NRETRY);
+			sim.simulationFinished();
+		}
+	}
+}

@@ -1,0 +1,174 @@
+// Audited single-group adaptation; see selection_audit.md.
+// S6 (17 Nov 2026): Set A sweeps on accepted structured background, discoal-matched.
+// Derived from 758_slim_expanded_branch.slim (same initialize/mutation types, demography file, Q scaling, shared background).
+// MODE: "NEUTRAL" (M0 equivalent), "HARD" (one new beneficial copy at onset, discoal -ws without -f),
+// "SOFT": choose a naturally segregating, single-origin neutral allele near the fixed F0 draw, then make it beneficial.
+// The neutral candidate pool evolves under the current single-group demographic history; no neutral single-copy growth stage.
+// Selection acts in all demes of the focal clade (TARGET_GROUP), additive (h=0.5).
+// Conditioning (discoal -ws tau = time since fixation): first fixation in the focal clade must fall in ticks
+// [END_TICK-KWIN+1, END_TICK] and the allele must still be fixed in the focal clade at END_TICK. Onset tick is drawn
+// uniformly in [ONSET_LO, ONSET_HI] for every attempt (uniform-onset proposal; accepted trajectories therefore carry the
+// unconditional duration distribution of fixing sweeps when the window covers it). v4: one neutral pass over the onset window
+// writes a ladder of checkpoints every LADDER_STEP ticks; each attempt reloads the nearest checkpoint before its onset, so
+// lost or mistimed sweeps are retried from a saved state without discarding the draw and without re-simulating the window.
+initialize() {
+    if (!exists("F0_MAX")) defineConstant("F0_MAX",0.05);
+    if (!exists("NPILOT")) defineConstant("NPILOT",30);
+    if (!exists("ATTEMPT_OFFSET")) defineConstant("ATTEMPT_OFFSET",0);
+    if (!exists("DURS_SEED")) defineConstant("DURS_SEED",integer(0));
+    if (!exists("SHARED_LADDER")) defineConstant("SHARED_LADDER",F);
+    if (!exists("WRITE_SHARED_LADDER")) defineConstant("WRITE_SHARED_LADDER",F);
+    initializeSLiMModelType("WF");
+    initializeTreeSeq(timeUnit="generations");
+    initializeMutationRate(c(0.0,CANDIDATE_MU,0.0),c(249999,299999,549999));
+    initializeMutationType("m1",0.5,"f",0.0);
+    initializeMutationType("m2",0.5,"f",S);
+    initializeMutationType("m3",0.5,"f",0.0);
+    m2.convertToSubstitution=F;m3.convertToSubstitution=F;
+    initializeGenomicElementType("g1",m1,1.0);
+    initializeGenomicElement(g1,0,549999);
+    initializeRecombinationRate(R);
+    source(DEMOGRAPHY_FILE);
+}
+mutationEffect(m2) {
+    if (homozygous) return 1.0+2.0*S;
+    return 1.0+S;
+}
+function (void) logAttempt(string reason) {
+    writeFile(OUT+"/attempts.tsv",paste(c(attemptNo,trialSeed,onsetTick,selStartTick,fixTick,reason,sim.cycle),sep="\t"),append=T);
+}
+function (integer) drawOnset(void) {
+    // v5: pilot + narrowed uniform window. Onset is uniform on the whole lookback [ONSET_LO, ONSET_HI] until NPILOT sweep
+    // durations (introduction -> first focal fixation, from attempts that fixed before the acceptance window) are observed;
+    // early onsets let sweeps of any duration fix, so these durations approximate the unconditional duration distribution.
+    // Then onset is uniform on [END-KWIN+1-ceil(1.2*q99.5), END-floor(0.8*q0.5)] (clamped): acceptance given a trajectory is
+    // KWIN/width, independent of duration inside the window, so only durations beyond the margins are truncated.
+    lo=ONSET_LO;hi=ONSET_HI;
+    if (size(durs)>=NPILOT) {
+        q=quantile(asFloat(durs),c(0.005,0.995));
+        lo=max(ONSET_LO,END_TICK-KWIN+1-asInteger(ceil(1.2*q[1])));
+        hi=min(ONSET_HI,END_TICK-asInteger(floor(0.8*q[0])));
+        if (hi<lo) { lo=ONSET_LO;hi=ONSET_HI; }
+    }
+    defineGlobal("lastProposalLo",lo);defineGlobal("lastProposalHi",hi);
+    return rdunif(1,lo,hi);
+}
+function (void) newAttempt(string reason) {
+    if (reason=="fixed_too_early") defineGlobal("durs",c(durs,fixTick-onsetTick));
+    logAttempt(reason);
+    if (attemptNo>=MAX_ATTEMPTS) { writeFile(OUT+"/termination.txt","conditional_budget_exhausted");sim.simulationFinished();return; }
+    defineGlobal("attemptNo",attemptNo+1);
+    // Efficiency (v2): after an early loss the population is still a valid neutral-background state at this tick (the lost
+    // copy left no descendants). If the next uniformly drawn onset lies in the future, continue forward without reloading;
+    // otherwise restart from the saved branch-start state. The onset proposal stays uniform on [ONSET_LO, ONSET_HI].
+    defineGlobal("trialSeed",BASE_SEED+attemptNo*1009);setSeed(trialSeed);
+    defineGlobal("onsetTick",drawOnset());
+    reloadFor(onsetTick);
+    defineGlobal("selStartTick",-1);defineGlobal("fixTick",-1);defineGlobal("introduced",F);defineGlobal("selID",-1);
+}
+function (void) reloadFor(integer onset) {
+    base=ONSET_LO-1;lt=base+LADDER_STEP*asInteger(floor((onset-1-base)/LADDER_STEP));
+    sim.readFromPopulationFile(SCRATCH+"/ladder_"+lt+".trees");
+    m2.setDistribution("f",S);
+    sim.chromosomes.setMutationRate(c(0.0,CANDIDATE_MU,0.0),c(249999,299999,549999));
+    setSeed(trialSeed);
+}
+1 early() {
+    sim.addSubpop("p1",1);
+    defineGlobal("loaded",F);defineGlobal("attemptNo",ATTEMPT_OFFSET+1);defineGlobal("trialSeed",BASE_SEED+(ATTEMPT_OFFSET+1)*1009);
+    defineGlobal("onsetTick",-1);defineGlobal("selStartTick",-1);defineGlobal("fixTick",-1);
+    defineGlobal("introduced",F);defineGlobal("selID",-1);defineGlobal("f0Realized",-1.0);
+    defineGlobal("lastProposalLo",ONSET_LO);defineGlobal("lastProposalHi",ONSET_HI);
+    defineGlobal("originPop",-1);defineGlobal("originTick",-1);defineGlobal("standingRealizedCopies",-1);defineGlobal("standingCopyTotal",-1);defineGlobal("standingTargetCopies",-1);defineGlobal("durs",DURS_SEED);defineGlobal("ladderMode",F);
+    community.rescheduleScriptBlock(s1,start=END_TICK,end=END_TICK);
+    if (ATTEMPT_OFFSET==0) writeFile(OUT+"/attempts.tsv","attempt\tseed\tonset_tick\tselection_start_tick\tfix_tick\toutcome\tstopped_tick");
+}
+early() { demographicChanges();
+ if (sim.cycle==STRUCT_TICK) {
+  for (j in seqAlong(INIT_SIZES)) sim.addSubpopSplit(100+j,asInteger(INIT_SIZES[j]),p1);
+  p1.setSubpopulationSize(0);applyMating();
+ }
+}
+late() {
+    if (!loaded) {
+        sim.readFromPopulationFile(SHARED_PATH);
+        if (sim.cycle!=SETUP_TICK) stop("Wrong shared background tick");
+        sim.chromosomes.setMutationRate(c(0.0,CANDIDATE_MU,0.0),c(249999,299999,549999));
+        defineGlobal("loaded",T);
+        if (MODE=="NEUTRAL") { if (WRITE_SHARED_LADDER) sim.treeSeqOutput(SCRATCH+"/ladder_"+(ONSET_LO-1)+".trees"); return; }
+        if (SHARED_LADDER) { defineGlobal("ladderMode",F);setSeed(trialSeed);defineGlobal("onsetTick",drawOnset());reloadFor(onsetTick);return; }
+        defineGlobal("ladderMode",T);
+    }
+    if (MODE=="NEUTRAL") {
+        if (WRITE_SHARED_LADDER & (sim.cycle-(ONSET_LO-1))%LADDER_STEP==0) sim.treeSeqOutput(SCRATCH+"/ladder_"+sim.cycle+".trees");
+        if (sim.cycle==END_TICK) finish();return;
+    }
+    if (ladderMode) {
+        base=ONSET_LO-1;
+        if (sim.cycle>=base & (sim.cycle-base)%LADDER_STEP==0) sim.treeSeqOutput(SCRATCH+"/ladder_"+sim.cycle+".trees");
+        if (sim.cycle>=ONSET_HI-1 | sim.cycle>=END_TICK) {
+            defineGlobal("ladderMode",F);setSeed(trialSeed);defineGlobal("onsetTick",drawOnset());reloadFor(onsetTick);
+        }
+        return;
+    }
+    if (sim.cycle==onsetTick & !introduced) {
+        target=sim.subpopulations;hs=target.haplosomes;
+        if (MODE=="HARD") {
+            mut=sample(hs,1).addNewDrawnMutation(m2,POS);defineGlobal("selStartTick",sim.cycle);defineGlobal("f0Realized",1.0/size(hs));
+        } else {
+            // Uniform f0 draw stays fixed. Match its representable copy count to within one copy.
+            ncopy=size(hs);requestedCopies=max(1,asInteger(round(F0*ncopy)));defineGlobal("standingCopyTotal",ncopy);defineGlobal("standingTargetCopies",requestedCopies);
+            candidates=sim.mutationsOfType(m1);
+            if (size(candidates)) candidates=candidates[candidates.position>=250000 & candidates.position<300000 & candidates.originTick<sim.cycle];
+            if (size(candidates)==0) {newAttempt("no_eligible_standing_variant");return;}
+            freq=sim.mutationFrequencies(NULL,candidates);copies=asInteger(round(freq*ncopy));
+            upper=max(F0_MAX,1.0/ncopy);
+            eligible=candidates[abs(copies-requestedCopies)<=1 & copies>0 & freq<=upper & freq<1.0];
+            // Avoid stacked or recurrent mutations: chosen site must have exactly one extant mutation.
+            chosen=NULL;
+            while (size(eligible)) {
+                mk=sample(eligible,1);
+                if (sum(sim.mutations.position==mk.position)==1) {chosen=mk;break;}
+                eligible=eligible[eligible.id!=mk.id];
+            }
+            if (size(chosen)==0) {newAttempt("no_eligible_standing_variant");return;}
+            mut=chosen;defineGlobal("f0Realized",sim.mutationFrequencies(NULL,mut));defineGlobal("standingRealizedCopies",asInteger(round(f0Realized*ncopy)));
+            mut.setMutationType(m2);mut.setSelectionCoeff(S);defineGlobal("selStartTick",sim.cycle);
+        }
+        defineGlobal("selID",mut.id);defineGlobal("introduced",T);defineGlobal("originPop",mut.subpopID);defineGlobal("originTick",mut.originTick);
+    }
+    if (!introduced) return;
+    mut=sim.mutations[sim.mutations.id==selID];
+    if (size(mut)!=1) { newAttempt("lost");return; }
+    ft=cladeFrequency(TARGET_GROUP,mut);
+    if (ft==0) { newAttempt("lost");return; }
+    if (selStartTick<0 & ft==1.0) { newAttempt("fixed_neutrally_before_selection");return; }
+    if (selStartTick<0 & ft>=F0) {
+        mut.setMutationType(m2);mut.setSelectionCoeff(S);defineGlobal("selStartTick",sim.cycle);defineGlobal("f0Realized",ft);
+    }
+    if (fixTick<0 & ft==1.0) {
+        if (selStartTick<0) { newAttempt("fixed_before_selection");return; }
+        defineGlobal("fixTick",sim.cycle);
+        if (fixTick<END_TICK-KWIN+1) { newAttempt("fixed_too_early");return; }
+        if (fixTick<=selStartTick) { newAttempt("no_selected_generation");return; }
+    }
+    if (sim.cycle==END_TICK) {
+        if (fixTick<0) { newAttempt(selStartTick<0 ? "not_selected_by_end" else "not_fixed_by_end");return; }
+        if (ft<1.0) { newAttempt("lost_fixation_by_end");return; }
+        finish();
+    }
+}
+function (void) finish(void) {
+    if (MODE!="NEUTRAL") {
+        mut=sim.mutations[sim.mutations.id==selID];
+        logAttempt("accepted");
+        writeFile(OUT+"/events.tsv",paste(c("selected_mutation_id",selID,"selected_position",mut.position,"selected_origin_tick",originTick,
+            "selected_origin_subpopulation",originPop,"onset_tick",onsetTick,"selection_start_tick",selStartTick,"fix_tick",fixTick,
+            "f0_realized",f0Realized,"standing_realized_copies",standingRealizedCopies,"standing_total_copies",standingCopyTotal,"standing_target_copies",standingTargetCopies,"attempts",attemptNo,"final_target_frequency",cladeFrequency(TARGET_GROUP,mut),
+            "final_other_frequency",cladeFrequency(3-TARGET_GROUP,mut),"proposal_lo",lastProposalLo,"proposal_hi",lastProposalHi,"pilot_durations",size(durs)),sep="\t"));
+    } else writeFile(OUT+"/events.tsv","mode\tNEUTRAL");
+    sim.treeSeqOutput(OUT+"/accepted.trees");
+    writeFile(OUT+"/termination.txt","accepted");
+    sim.simulationFinished();
+}
+s1 100000 late() { }

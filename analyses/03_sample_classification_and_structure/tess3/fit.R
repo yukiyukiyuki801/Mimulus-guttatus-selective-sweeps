@@ -1,0 +1,39 @@
+#!/usr/bin/env Rscript
+args<-commandArgs(trailingOnly=TRUE);root<-normalizePath(args[1]);index<-as.integer(args[2])
+.libPaths(c(file.path(root,'software/R_library'),.libPaths()))
+suppressPackageStartupMessages({library(tess3r);library(sf);library(jsonlite)})
+cfg<-fromJSON(file.path(root,'design/contract.json'));out<-file.path(root,'runs',sprintf('fit_%04d',index));dir.create(out,recursive=TRUE,showWarnings=FALSE)
+if(file.exists(file.path(out,'completion.json')))quit(save='no')
+meta<-read.delim(file.path(root,'inputs/samples_in_genotype_order.tsv'),check.names=FALSE)
+info<-fromJSON(file.path(root,'inputs/preparation.json'))
+con<-file(file.path(root,'inputs/genotype_dosage_A2_uint8.column_major.bin'),'rb');raw<-readBin(con,integer(),n=info$n_individuals*info$n_SNPs,size=1,signed=FALSE);close(con)
+stopifnot(length(raw)==662*120365);X<-matrix(as.numeric(raw),nrow=info$n_individuals,ncol=info$n_SNPs);rm(raw);X[X==9]<-NA_real_
+points<-st_as_sf(meta,coords=c('Long','Lat'),crs=4326,remove=FALSE)
+projection<-'+proj=aea +lat_1=20 +lat_2=60 +lat_0=40 +lon_0=-130 +datum=WGS84 +units=m +no_defs'
+xy<-st_coordinates(st_transform(points,projection))/1000;stopifnot(all(is.finite(xy)))
+write.table(data.frame(IID=meta$IID,easting_km=xy[,1],northing_km=xy[,2]),file.path(out,'projected_coordinates.tsv'),sep='\t',quote=FALSE,row.names=FALSE)
+seed<-2026110800+index;set.seed(seed);Qstart<-matrix(runif(nrow(X)*3),nrow(X),3);Qstart<-tess3r:::ProjectQ(Qstart)
+runfit<-function(limit,Qinitial,attempt){
+  log<-file.path(out,paste0('native_attempt',attempt,'.log'));logcon<-file(log,'wt');sink(logcon);sink(logcon,type='message')
+  begin<-proc.time()[3]
+  ans<-tryCatch(tess3Main(X=X,coord=xy,K=3,ploidy=2,lambda=1,method='projected.ls',
+    max.iteration=limit,tolerance=1e-5,openMP.core.num=4,Q.init=Qinitial,mask=0,copy=TRUE,algo.copy=TRUE,verbose=TRUE),
+    error=function(e){sink(type='message');sink();close(logcon);stop(e)})
+  sink(type='message');sink();close(logcon);elapsed<-proc.time()[3]-begin
+  saveRDS(ans,file.path(out,paste0('native_attempt',attempt,'.rds')),compress=FALSE)
+  txt<-readLines(log,warn=FALSE);iters<-grep('---iteration:',txt,value=TRUE)
+  last<-if(length(iters))max(as.integer(sub('.*---iteration: ([0-9]+).*','\\1',iters)))else NA_integer_
+  metrics<-list(attempt=attempt,seed=seed,rmse=ans$rmse,crossentropy=ans$crossentropy,last_iteration_index0=last,
+    iteration_limit=limit,hit_iteration_limit=is.na(last)||last>=limit-1,seconds=unname(elapsed))
+  list(fit=ans,metrics=metrics)
+}
+a<-runfit(200,Qstart,1);attempts<-list(a$metrics)
+if(a$metrics$hit_iteration_limit){b<-runfit(1000,a$fit$Q,2);attempts[[2]]<-b$metrics;if(b$fit$rmse<a$fit$rmse)a<-b}
+Q<-unclass(a$fit$Q);stopifnot(all(is.finite(Q)),min(Q)>-1e-8,max(abs(rowSums(Q)-1))<1e-6)
+colnames(Q)<-paste0('raw',1:3);write.table(data.frame(IID=meta$IID,Q),file.path(out,'Q_raw.tsv'),sep='\t',quote=FALSE,row.names=FALSE)
+saveRDS(a$fit,file.path(out,'selected_native_fit.rds'),compress=FALSE)
+write_json(list(state='complete',case_id=index,seed=seed,K=3,lambda=1,method='projected.ls',ploidy=2,
+  n_individuals=nrow(X),n_SNPs=ncol(X),rmse=a$fit$rmse,crossentropy=a$fit$crossentropy,
+  hit_iteration_limit=a$metrics$hit_iteration_limit,attempts=attempts,spatial_graph='nativeexp(-distance2/sigma2);sigma5%meanprojecteddistance',
+  projection=projection,units='km',Q_rows_match_meta=TRUE,selection_pvalues_not_interpreted=TRUE),
+  file.path(out,'completion.json'),auto_unbox=TRUE,pretty=TRUE,na='null',digits=NA)
