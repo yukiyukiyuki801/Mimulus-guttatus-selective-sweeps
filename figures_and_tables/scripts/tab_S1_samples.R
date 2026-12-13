@@ -39,12 +39,12 @@ dir.create(file.path(TD, "data"), showWarnings = FALSE)
 write.table(d, file.path(TD, "data", "D_samples.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "")
 writeLines(c("<NUM> Data. All 939 sequenced samples.", c(
   "One row per sequenced sample (939). Sample = sequence name; BAM = alignment file used in all analyses.",
-  "Population ID = sampling-site ID; PopCode = site code. GEA population = one of the 55 populations used for the GEA (sites of one clade within 50 km merged, split above 20 plants, kept with >= 4 plants; S13 Fig); blank = not used in the GEA.",
+  "Population ID = sampling-site ID; PopCode = site code. GEA population = one of the 55 populations used for the GEA (sites of one clade within 50 km merged, split above 20 plants, kept with >= 4 plants; S14 Fig); blank = not used in the GEA.",
   "Sequencing batch: sample-sheet source (samples_hutchinson.xlsx): NewSequences or OldSequences (older sequenced lines, including published SRA and older lab lines).",
   "Original species ID = species name recorded at collection (TBD = not identified). Final classification = species after PCA/fastmixture ancestry checks and the phylogeny.",
   "In 662 guttatus set = M. guttatus samples kept for all guttatus analyses (final classification M. guttatus). Removed samples give the reason in Exclusion reason.",
   "Clade = North, Coast or South from the per-sample IQ-TREE tree (4-fold, LD-pruned SNPs; rooted with Porch); only for the 662.",
-  "Focal group = one of the six ancestral/derived groups (131 samples) used for demography and sweep scans; blank otherwise.",
+  "Focal group = one of the six core/frontier groups (131 samples) used for demography and sweep scans; blank otherwise.",
   "Cross type = Field, Crossed, G1-G7 (generations of selfing), Inbred, Selfed G2+ (old lab line) or other codes as recorded (F), from the sample sheet with user updates of 4 Dec 2026; blank = unknown or not recorded (non-guttatus samples were not audited).")), file.path(TD, "data", "D_samples.notes.txt"))
 finish_data("D_samples")
 
@@ -57,7 +57,7 @@ s <- rbind(summ("All sequenced samples", rep(TRUE, nrow(d))),
   do.call(rbind, lapply(c("North", "Coast", "South"), function(k) summ(paste0("662 set, clade: ", k), d$Clade %in% k))))
 stopifnot(s$Samples[1] == 939, sum(s$Samples[2:13]) == 939, s$Samples[14] == 662, sum(s$Samples[15:17]) == 662)
 write_tab(s, "T_sample_summary", "<NUM> Table. Sequenced samples by species classification and clade.", c(
-  "Counts of the 939 sequenced samples (full list in S1 Data). Sites = distinct sampling sites (PopCode); GEA populations = the 55 populations used for the GEA (S13 Fig) represented.",
+  "Counts of the 939 sequenced samples (full list in S1 Data). Sites = distinct sampling sites (PopCode); GEA populations = the 55 populations used for the GEA (S14 Fig) represented.",
   "Final classification = species after PCA/fastmixture ancestry checks and the phylogeny; two classes were removed: large ancestry variation (36) and suspected contamination (7; genotype or tree placement inconsistent with the sampling site).",
   "The 662 M. guttatus samples are split into North, Coast and South clades from the per-sample IQ-TREE tree; the six focal groups (131 samples; S5 Table) are subsets of these clades.",
   "NewSequences / OldSequences = sample-sheet source (samples_hutchinson.xlsx); OldSequences are older sequenced lines, including published SRA lines."))

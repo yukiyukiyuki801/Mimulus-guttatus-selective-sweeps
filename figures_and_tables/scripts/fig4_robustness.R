@@ -12,24 +12,24 @@ R <- file.path(S, "robustness_current_rules_20261205/results"); H <- file.path(S
 source(file.path(O, "style/ch4_palette.R")); source(file.path(O, "software/theme_min8.R"))   # >= 8 pt text (8 Dec 2026)
 B <- 8
 small <- small8
-gl <- c(north_anc_node672 = "North anc", north_der_node968 = "North der", south_anc_node1145_noSCH = "South anc",
-        south_der_node1194 = "South der", coast_anc_node997 = "Coast anc", coast_der_node1057 = "Coast der")
+gl <- c(north_anc_node672 = "North core", north_der_node968 = "North frontier", south_anc_node1145_noSCH = "South core",
+        south_der_node1194 = "South frontier", coast_anc_node997 = "Coast core", coast_der_node1057 = "Coast frontier")
 clade_of <- function(g) factor(sub(" .*", "", g), levels = c("North", "South", "Coast"))
 
 # ---- A: classifier swap ----
 a <- read.delim(file.path(H, "H14_classifier_swap_current_rule.tsv")); a <- a[a$cutoff == 0.9, ]
-a$data <- gl[a$features_of]; a$clf <- factor(gl[a$classifier_of], levels = GROUP_ORDER); a$clade <- clade_of(a$data)
-a$lin <- ifelse(grepl("anc", a$data), "anc", "der"); a$share <- ifelse(a$n_hard + a$n_soft > 0, a$hard_share, NA)
+a$data <- gl[a$features_of]; a$clf <- factor(to_cf(gl[a$classifier_of]), levels = GROUP_ORDER); a$clade <- clade_of(a$data)
+a$lin <- ifelse(grepl("core", a$data), "core", "frontier"); a$share <- ifelse(a$n_hard + a$n_soft > 0, a$hard_share, NA)
 pA <- ggplot(a, aes(clf, share, group = clade)) + geom_line(aes(group = interaction(clf, clade)), colour = "grey60", linewidth = 0.3) +
   geom_point(aes(fill = data, shape = lin), size = 1.8, stroke = 0.4) + facet_wrap(~ clade, nrow = 1) +
-  scale_fill_manual(values = GROUP, guide = "none") + scale_shape_manual(values = c(anc = 21, der = 24), name = "Data") +
+  scale_fill_manual(values = GROUP, guide = "none") + scale_shape_manual(values = c(core = 21, frontier = 24), name = "Data") +
   scale_y_continuous(limits = c(0, 0.75), breaks = c(0, 0.25, 0.5, 0.75)) + labs(x = "Classifier (trained on group)", y = "Hard / (hard + soft)") +
   theme_ch4(B) + small + theme(axis.text.x = element_text(size = B, angle = 50, hjust = 1), legend.position = "top", legend.margin = margin(0, 0, 0, 0))
 
 # ---- B: structured SLiM histories ----
 st <- read.delim(file.path(R, "structured_sims_current_rule.tsv")); st <- st[st$subset == "all", ]
 sl <- do.call(rbind, lapply(c("hard", "soft", "ambiguous", "not_sweep"), function(k) data.frame(g = gl[st$group], truth = st$true_class, call = k, f = st[[k]])))
-sl$g <- factor(sl$g, levels = GROUP_ORDER); sl$truth <- factor(paste("True", sl$truth), levels = c("True neutral", "True hard", "True soft"))
+sl$g <- factor(to_cf(sl$g), levels = GROUP_ORDER); sl$truth <- factor(paste("True", sl$truth), levels = c("True neutral", "True hard", "True soft"))
 sl$call <- factor(sub("not_sweep", "not a sweep", sl$call), levels = c("not a sweep", "ambiguous", "soft", "hard"))
 pB <- ggplot(sl, aes(g, f, fill = call)) + geom_col(width = 0.75) + facet_wrap(~ truth, nrow = 1) +
   scale_fill_manual(values = c(hard = SWEEP[["hard"]], soft = SWEEP[["soft"]], ambiguous = SWEEP[["ambiguous"]], "not a sweep" = "grey93"),
@@ -51,21 +51,21 @@ pC <- ggplot(pc, aes(y = lab)) + geom_errorbarh(aes(xmin = random_hard_share_min
 ce <- read.delim(file.path(R, "c4b_expansion_current_rules.tsv"))
 de <- ce[(ce$run_set == "B4" | ce$run_set == "real") & ce$sample_set %in% c("anc_core", "der_pooled"), ]
 de$src <- factor(ifelse(de$run_set == "real", "Real\ndata", "Simulated\nsweep\nduring\nexpansion"), levels = c("Simulated\nsweep\nduring\nexpansion", "Real\ndata"))
-de$pos <- factor(ifelse(de$sample_set == "anc_core", "anc", "der"), levels = c("anc", "der"))
+de$pos <- factor(ifelse(de$sample_set == "anc_core", "core", "frontier"), levels = c("core", "frontier"))
 de$clade <- factor(c(north = "North", south = "South", coast = "Coast")[de$region], levels = c("North", "South", "Coast"))
 de$g <- paste(de$clade, de$pos)
 de$ntyped <- round((de$frac_hard + de$frac_soft) * de$n)
 pD <- ggplot(de, aes(pos, hard_share, fill = g)) + geom_col(width = 0.7, colour = "grey30", linewidth = 0.2) +
   geom_text(aes(label = ifelse(src == "Real data", "", paste0("n=\n", ntyped))), vjust = -0.2, size = TXT, lineheight = 0.85) + facet_grid(src ~ clade) +
   scale_fill_manual(values = GROUP, guide = "none") + scale_y_continuous(limits = c(0, 1.32), breaks = c(0, 0.5, 1)) +
-  labs(x = "anc = core sample, der = expanded range", y = "Hard / (hard + soft)") + theme_ch4(B) + small + theme(strip.text.y = element_text(size = B, angle = 0, hjust = 0))
+  labs(x = "core = core sample, frontier = expanded range", y = "Hard / (hard + soft)") + theme_ch4(B) + small + theme(strip.text.y = element_text(size = B, angle = 0, hjust = 0), axis.text.x = element_text(angle = 40, hjust = 1))
 
 # ---- E: lab-selfed G2+ lines removed (groups with G2+ plants that leave >= 16 plants: North anc, South anc, South der) ----
 SF <- c("North anc" = "diploshic_noG2plus_north_anc_20261205", "South anc" = "diploshic_south_anc_noG2plus_20261204",
         "South der" = "diploshic_noG2plus_south_der_20261205")
 se <- do.call(rbind, lapply(names(SF), function(g) { f <- file.path(S, SF[[g]], "results/summary_by_subset.tsv"); if (!file.exists(f)) return(NULL)
   x <- read.delim(f); x <- x[x$target_set == "keep_primary", ]; x$g <- g; x }))
-se$g <- factor(se$g, levels = names(SF)); dr <- se[se$kind == "draw", ]; pts <- se[se$kind != "draw", ]
+se$g <- factor(to_cf(se$g), levels = to_cf(names(SF))); dr <- se[se$kind == "draw", ]; pts <- se[se$kind != "draw", ]
 pts$lab <- factor(c(full = "All plants", noG2plus = "Without G2+ lines")[pts$kind], levels = c("All plants", "Without G2+ lines"))
 pE <- ggplot(dr, aes(g, hard_share)) + geom_boxplot(width = 0.45, outlier.shape = NA, colour = "grey55", linewidth = 0.3, fill = "grey95") +
   geom_point(data = pts, aes(g, hard_share, fill = g, shape = lab), size = 2, stroke = 0.4, position = position_dodge(0.35)) +
@@ -76,13 +76,13 @@ pE <- ggplot(dr, aes(g, hard_share)) + geom_boxplot(width = 0.45, outlier.shape 
 # ---- F: diPloSHIC accuracy on held-out simulations (AUC; confusion under the current rule) ----
 au <- read.delim(file.path(R, "diploshic_heldout_AUC.tsv"))
 al <- rbind(data.frame(g = au$group, m = "Sweep vs not", v = au$AUC_sweep_vs_nonsweep), data.frame(g = au$group, m = "Hard vs soft", v = au$AUC_hard_vs_soft))
-al$g <- factor(al$g, levels = rev(GROUP_ORDER)); al$m <- factor(al$m, levels = c("Sweep vs not", "Hard vs soft"))
+al$g <- factor(to_cf(al$g), levels = rev(GROUP_ORDER)); al$m <- factor(al$m, levels = c("Sweep vs not", "Hard vs soft"))
 pF1 <- ggplot(al, aes(v, g, shape = m)) + geom_point(aes(fill = g), size = 1.9, stroke = 0.4) + scale_fill_manual(values = GROUP, guide = "none") +
   scale_shape_manual(values = c("Sweep vs not" = 21, "Hard vs soft" = 24), name = NULL) + scale_x_continuous(limits = c(0.85, 1), breaks = c(0.85, 0.9, 0.95, 1)) +
   labs(x = "AUC (held-out simulations)", y = NULL) + theme_ch4(B) + small + theme(legend.position = "bottom", legend.direction = "vertical", legend.margin = margin(0, 0, 0, 0), plot.margin = margin(0, 0, 0, 0))
 cf <- read.delim(file.path(R, "diploshic_heldout_confusion_4class_argmax.tsv"))   # symmetric: true vs argmax class, linked merged
 L4 <- c("hard", "soft", "linked", "neutral")
-cf$true_class <- factor(cf$true_class, levels = rev(L4)); cf$predicted <- factor(cf$predicted, levels = L4); cf$group <- factor(cf$group, levels = GROUP_ORDER)
+cf$true_class <- factor(cf$true_class, levels = rev(L4)); cf$predicted <- factor(cf$predicted, levels = L4); cf$group <- factor(to_cf(cf$group), levels = GROUP_ORDER)
 pF2 <- ggplot(cf, aes(predicted, true_class, fill = fraction)) + geom_tile(colour = "white", linewidth = 0.4) +
   geom_text(aes(label = sprintf("%.2f", fraction), colour = fraction > 0.5), size = TXT) + facet_wrap(~ group, ncol = 3) +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +

@@ -4,7 +4,7 @@ source("/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4/paper_figures_plosbio_202612
 #   selection_scans/hardsoft_colonization_hypotheses_20261112/results/H6_targets_with_SNP_counts.tsv (diPloSHIC 50-kb targets:
 #     argmax class, P(hard), P(soft), within-group segregating SNPs, callable fraction, keep_primary = SNP filter)
 #   selection_scans/haplosweep_empirical_typing_20261126/results/SNP_summary.tsv and window_summary.tsv (HaploSweep)
-# Checks against the numbers in the figures: results/S7_hard_share_by_rule_used.tsv (S11 Fig A, software/S11_thresholds.R),
+# Checks against the numbers in the figures: results/S7_hard_share_by_rule_used.tsv (S12 Fig A, software/S12_thresholds.R),
 #   H19_diploshic_current_rules_counts.tsv (Fig 3C diPloSHIC bars), window_summary.tsv WZA 5% (Fig 3C HaploSweep bars).
 SS <- file.path(F, "selection_scans")
 h <- read.delim(file.path(SS, "hardsoft_colonization_hypotheses_20261112/results/H6_targets_with_SNP_counts.tsv"))
@@ -46,7 +46,7 @@ s7 <- read.delim(file.path(O, "results/S7_hard_share_by_rule_used.tsv"))
 map <- c(a_argmax_nofilter = "Five-class argmax, no score cut-off|no", b_argmax_filter = "Five-class argmax, no score cut-off|yes",
          c0_P0.7_3fold_nofilter = "P(hard)+P(soft) >= 0.7, 3-fold rule|no", c_P0.7_3fold_filter = "P(hard)+P(soft) >= 0.7, 3-fold rule|yes",
          d0_P0.9_3fold_nofilter = "P(hard)+P(soft) >= 0.9, 3-fold rule|no", d_P0.9_3fold_filter = "P(hard)+P(soft) >= 0.9, 3-fold rule|yes")
-gs <- c("North anc" = "North ancestral", "North der" = "North derived", "South anc" = "South ancestral", "South der" = "South derived", "Coast anc" = "Coast ancestral", "Coast der" = "Coast derived")
+gs <- c("North anc" = "North core", "North der" = "North frontier", "South anc" = "South core", "South der" = "South frontier", "Coast anc" = "Coast core", "Coast der" = "Coast frontier")
 for (i in seq_len(nrow(s7))) { k <- strsplit(map[[s7$rule[i]]], "\\|")[[1]]
   m <- tab[tab$Group == gs[[s7$label[i]]] & tab$Rule == k[1] & tab$`SNP-poor targets removed` == k[2], ]
   stopifnot(nrow(m) == 1, m$Hard == s7$hard[i], m$Soft == s7$soft[i], m$`Eligible units` == s7$eligible_targets[i],
@@ -57,7 +57,7 @@ for (i in seq_len(nrow(h19))) { m <- tab[tab$Group == gs[[h19$g[i]]] & tab$Rule 
 for (v in c("Hard share", "Hard share 95% CI low", "Hard share 95% CI high")) tab[[v]] <- round(tab[[v]], 3)
 stopifnot(nrow(tab) == 6 * (10 + 3))
 # summary layout: one row per method / rule / filter, one cell per group: hard / soft / ambiguous; hard share (95% CI)
-# hard shares already plotted (S11 Fig A: the six argmax / 3-fold diPloSHIC rules; Fig 3C: HaploSweep WZA top 5%) are not repeated
+# hard shares already plotted (S12 Fig A: the six argmax / 3-fold diPloSHIC rules; Fig 3C: HaploSweep WZA top 5%) are not repeated
 plotted <- paste(tab$Rule, tab$`SNP-poor targets removed`) %in% sub("\\|", " ", unname(map)) | grepl("WZA top 5%|Significant SNPs", tab$Rule)
 cnt <- sprintf("%d / %d / %s", tab$Hard, tab$Soft, ifelse(is.na(tab$Ambiguous), "-", tab$Ambiguous))
 cnt <- ifelse(is.na(tab$Untypable), cnt, paste0(cnt, " / ", tab$Untypable))
@@ -78,6 +78,6 @@ write_tab(wide, "T_sweep_counts", "<NUM> Table. Hard and soft sweep counts per g
     "'Larger score': targets with P(hard)+P(soft) at or above the cut-off typed by whichever of P(hard) and P(soft) is larger. '3-fold rule': hard if P(hard) >= 3 P(soft), soft if P(soft) >= 3 P(hard), otherwise ambiguous.",
     "SNP-poor targets removed: targets with < 200 within-group segregating SNPs or < 30% callable sequence are dropped. The main reporting rule is P(hard)+P(soft) >= 0.9, 3-fold rule, SNP-poor targets removed.",
     "HaploSweep: significant SNPs have P(iHSL) < 0.01 and are typed by the 3-fold rule on the votes of the 200 nearest Mimulus partial-sweep reference points (untypable = no reference typing available). Windows: WZA on P(iHSL) over the filtered 50-kb targets, top 5% (main rule, used in Fig 3) or top 1% (stricter sensitivity) of WZA, typed by summed vote support over significant typed SNPs (hard >= 0.75, soft <= 0.25, otherwise ambiguous; untypable = no significant typed SNP).",
-    "Each group cell: hard / soft / ambiguous counts (- = no ambiguous class), followed by untypable for HaploSweep; for rules whose hard shares are not plotted, then hard share = hard / (hard + soft) with exact (Clopper-Pearson) 95% interval. Hard shares of the argmax and 3-fold diPloSHIC rules are plotted in S11 Fig A, of HaploSweep WZA top 5% in Fig 3C and of HaploSweep significant SNPs in S10 Fig D. Fig 3D counts all top-5% HaploSweep windows, including untypable ones. The first row is the main reporting rule. Eligible units = all targets scored (diPloSHIC, HaploSweep windows) or all significant SNPs (HaploSweep SNPs).",
+    "Each group cell: hard / soft / ambiguous counts (- = no ambiguous class), followed by untypable for HaploSweep; for rules whose proportions of hard sweeps are not plotted, then the proportion of hard sweeps, hard / (hard + soft) with exact (Clopper-Pearson) 95% interval. Proportions of hard sweeps under the argmax and 3-fold diPloSHIC rules are plotted in S12 Fig A, of HaploSweep WZA top 5% in Fig 3C and of HaploSweep significant SNPs in S11 Fig D. Fig 3D counts all top-5% HaploSweep windows, including untypable ones. The first row is the main reporting rule. Eligible units = all targets scored (diPloSHIC, HaploSweep windows) or all significant SNPs (HaploSweep SNPs).",
     "Counts are classifier calls, not validated sweep numbers; neighbouring targets and linked SNPs are not independent."))
 cat("T_sweep_counts", dim(wide), "\n")

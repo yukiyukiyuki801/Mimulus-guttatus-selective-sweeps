@@ -1,4 +1,4 @@
-# S18 Fig, present-day climate of the six focal groups. WorldClim 1.4 only (user).
+# S19 Fig, present-day climate of the six focal groups. WorldClim 1.4 only (user).
 # Inputs (read-only): climate_paleo_20261201/consistent_tests_20261208/results/ (worldclim_consistent_tests.py):
 #   worldclim_population_climate.tsv  313 population IDs of the 662 M. guttatus; present WorldClim 1.4, 5 arc-min,
 #                                     BIO5, BIO6, BIO8, BIO12, BIO15, BIO18 (the ENM variable set)
@@ -13,8 +13,8 @@ R <- file.path(F, "climate_paleo_20261201/consistent_tests_20261208/results")
 P <- read.delim(file.path(R, "worldclim_population_climate.tsv"), colClasses = c(PopID = "character"))
 T <- read.delim(file.path(R, "worldclim_anc_der_tests.tsv"))
 stopifnot(nrow(P) == 313, nrow(T) == 21)
-gmap <- c("North ancestral" = "North anc", "North derived" = "North der", "South ancestral" = "South anc",
-          "South derived" = "South der", "Coast ancestral" = "Coast anc", "Coast derived" = "Coast der")
+gmap <- c("North ancestral" = "North core", "North derived" = "North frontier", "South ancestral" = "South core",
+          "South derived" = "South frontier", "Coast ancestral" = "Coast core", "Coast derived" = "Coast frontier")
 P$g <- ifelse(P$group %in% names(gmap), gmap[P$group], NA)
 VL <- c(bio5 = "Max. temperature of warmest month", bio6 = "Min. temperature of coldest month", bio8 = "Mean temperature of wettest quarter",
         bio12 = "Annual precipitation", bio15 = "Precipitation seasonality", bio18 = "Precipitation of warmest quarter")
@@ -29,11 +29,11 @@ pv6 <- paste0("present_", c("bio5", "bio6", "bio8", "bio12", "bio15", "bio18"))
 stopifnot(all(complete.cases(P[pv6])))
 fit <- prcomp(P[pv6], center = TRUE, scale. = TRUE); ve <- 100 * fit$sdev^2 / sum(fit$sdev^2)
 P$cPC1 <- fit$x[, 1]; P$cPC2 <- fit$x[, 2]
-foc <- P[!is.na(P$g), ]; foc$g <- factor(foc$g, levels = GROUP_ORDER); bg <- P[is.na(P$g), ]
+foc <- P[!is.na(P$g), ]; foc$g <- factor(to_cf(foc$g), levels = GROUP_ORDER); bg <- P[is.na(P$g), ]
 r <- cor(P[pv6], fit$x[, 1:2]); k <- 0.85 * max(abs(fit$x[, 1:2])) / max(sqrt(rowSums(r^2)))
 L <- data.frame(lab = toupper(sub("present_bio", "BIO", pv6)), x = r[, 1] * k, y = r[, 2] * k)
 write.table(data.frame(variable = pv6, cor_PC1 = r[, 1], cor_PC2 = r[, 2], var_PC1 = ve[1], var_PC2 = ve[2]),
-            file.path(O, "figures/S18_Fig_climate_present_PCA_loadings.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+            file.path(O, "figures/S19_Fig_climate_present_PCA_loadings.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 pA <- ggplot() + geom_hline(yintercept = 0, colour = "grey90", linewidth = 0.25) + geom_vline(xintercept = 0, colour = "grey90", linewidth = 0.25) +
   geom_point(data = bg, aes(cPC1, cPC2), colour = BACKGROUND_SAMPLE, size = 0.9) +
   geom_point(data = foc, aes(cPC1, cPC2, colour = g, fill = g, shape = g), size = 1.8, stroke = 0.6) +
@@ -55,7 +55,7 @@ pB <- ggplot() + geom_sf(data = land, fill = "grey96", colour = "grey65", linewi
   theme(panel.background = element_rect(fill = "aliceblue", colour = NA), legend.position = "none")
 
 # ---- C-H variables ----
-cl <- c("North", "South", "Coast"); xpos <- c("North anc" = 1, "North der" = 2, "South anc" = 3.5, "South der" = 4.5, "Coast anc" = 6, "Coast der" = 7)
+cl <- c("North", "South", "Coast"); xpos <- setNames(c(1, 2, 3.5, 4.5, 6, 7), GROUP_ORDER)
 foc$x <- xpos[as.character(foc$g)]; set.seed(20261208); foc$xj <- foc$x + runif(nrow(foc), -0.12, 0.12)
 fq <- function(q) ifelse(q < 0.001, "q < 0.001", sprintf("q = %s", formatC(signif(q, 2), format = "fg")))
 pv <- function(v) {
@@ -80,5 +80,5 @@ leg <- cowplot::get_plot_component(ggplot(foc, aes(cPC1, cPC2, colour = g, fill 
 fig <- (pA + pB + plot_layout(widths = c(1.15, 1))) / wrap_plots(lapply(vars, pv), ncol = 3) /
   wrap_elements(full = leg) + plot_layout(heights = c(1.25, 1.35, 0.07)) +
   plot_annotation(tag_levels = list(c("A", "B", LETTERS[3:8]))) & theme(plot.tag = element_text(face = "bold", size = 12, family = "Helvetica"))
-ggsave(file.path(O, "figures/S18_Fig_climate.png"), fig, width = 7.5, height = 8.75, dpi = 400, device = agg_png, bg = "white")
-ggsave(file.path(O, "figures/S18_Fig_climate.pdf"), fig, width = 7.5, height = 8.75, device = grDevices::cairo_pdf)
+ggsave(file.path(O, "figures/S19_Fig_climate.png"), fig, width = 7.5, height = 8.75, dpi = 400, device = agg_png, bg = "white")
+ggsave(file.path(O, "figures/S19_Fig_climate.pdf"), fig, width = 7.5, height = 8.75, device = grDevices::cairo_pdf)

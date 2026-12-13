@@ -1,17 +1,17 @@
-# Ch4 paper figure style (5 Dec 2026). Source this file in every final figure script.
+# Ch4 paper figure style. Source this file in every final figure script.
 # Rules: one hue per clade (North blue, South red, Coast green); ancestral = dark shade + solid line + filled symbol,
 # derived = light shade + dashed line + open symbol. Sweep types and methods use hues that are NOT clade hues (purple scale,
 # teal/brown), so they never read as a clade. Ancestry components (fastmixture, TESS3) use the clade mid colours.
 CLADE <- c(North = "#2171B5", South = "#CB4335", Coast = "#238B45")                     # clade mid colour (ancestry K = 3, clade-level plots)
-GROUP <- c("North anc" = "#08519C", "North der" = "#6BAED6",
-           "South anc" = "#99000D", "South der" = "#F4A582",
-           "Coast anc" = "#00441B", "Coast der" = "#74C476")                             # six focal groups
+GROUP <- c("North core" = "#08519C", "North frontier" = "#6BAED6",
+           "South core" = "#99000D", "South frontier" = "#F4A582",
+           "Coast core" = "#00441B", "Coast frontier" = "#74C476")                             # six focal groups
 GROUP_ORDER <- names(GROUP)
-LINETYPE <- c(anc = "solid", der = "dashed")                                             # lines (demography curves, trajectories)
+LINETYPE <- c(anc = "solid", der = "dashed", core = "solid", frontier = "dashed")                                             # lines (demography curves, trajectories)
 SHAPE_CLADE <- c(North = 21, South = 22, Coast = 24)                                     # circle / square / triangle
-FILL_LINEAGE <- c(anc = "filled", der = "open")                                          # derived symbols: white fill, coloured outline
+FILL_LINEAGE <- c(anc = "filled", der = "open", core = "filled", frontier = "open")                                          # derived symbols: white fill, coloured outline
 group_shape <- function(g) unname(SHAPE_CLADE[sub(" .*", "", g)])
-group_fill  <- function(g) ifelse(grepl(" der$", g), "white", unname(GROUP[g]))
+group_fill  <- function(g) ifelse(grepl(" frontier$", g), "white", unname(GROUP[g]))
 ANCESTRY <- c(North = CLADE[["North"]], South = CLADE[["South"]], Coast = CLADE[["Coast"]]) # fastmixture / TESS3 K = 3 components
 BACKGROUND_SAMPLE <- "grey80"                                                            # non-focal samples in PCA / maps
 SWEEP <- c(hard = "#3F007D", soft = "#9E9AC8", ambiguous = "#BDBDBD", neutral = "#F0F0F0")  # dark purple / light purple / grey / near-white
@@ -29,3 +29,8 @@ theme_ch4 <- function(base = 9) ggplot2::theme_classic(base_size = base, base_fa
 # Trait-related GO categories (candidate_genes_current_rules_20261205/go_categories; Okabe-Ito colours, used only in function maps)
 FUNCTION <- c("Flowering and reproduction" = "#E69F00", "Temperature response" = "#56B4E9", "Water, osmotic and ABA response" = "#009E73",
               "Phenylpropanoid, flavonoid, terpenoid and UV" = "#D55E00", "Cuticle and wax" = "#CC79A7")
+# Group labels: core = former "ancestral", frontier = former "derived" group of a clade (renamed 11 Dec 2026). to_cf() translates
+# old labels still stored in input tables ("North anc", "North ancestral", ...) to the display labels used here.
+to_cf <- function(x) { x <- as.character(x)
+  x <- sub("^(North|South|Coast) (anc|ancestral)$", "\\1 core", x); sub("^(North|South|Coast) (der|derived)$", "\\1 frontier", x) }
+GROUP_OLD <- setNames(c("North anc", "North der", "South anc", "South der", "Coast anc", "Coast der"), GROUP_ORDER)  # old labels, same order (column names of input tables)

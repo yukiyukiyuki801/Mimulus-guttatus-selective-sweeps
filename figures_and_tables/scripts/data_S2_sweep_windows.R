@@ -80,7 +80,7 @@ out$Group <- factor(out$Group, levels = GL); out <- out[order(out$Group, out$Chr
 # ---- checks ----
 stopifnot(nrow(out) == 914)
 h19 <- read.delim(file.path(SS, "hardsoft_colonization_hypotheses_20261112/results/H19_diploshic_current_rules_counts.tsv"))
-tb <- table(out$Group, out$Type); gs <- c("North anc" = "North ancestral", "North der" = "North derived", "South anc" = "South ancestral", "South der" = "South derived", "Coast anc" = "Coast ancestral", "Coast der" = "Coast derived")
+tb <- table(out$Group, out$Type); gs <- c("North anc" = "North core", "North der" = "North frontier", "South anc" = "South core", "South der" = "South frontier", "Coast anc" = "Coast core", "Coast der" = "Coast frontier")
 for (i in seq_len(nrow(h19))) stopifnot(tb[gs[[h19$g[i]]], "hard"] == h19$Freq.hard[i], tb[gs[[h19$g[i]]], "soft"] == h19$Freq.soft[i])
 h18 <- read.delim(file.path(SS, "hardsoft_colonization_hypotheses_20261112/results/H18_GEA_overlap_diploshic_haplosweep.tsv")); h18 <- h18[h18$sweep_set == "diPloSHIC", ]
 for (i in seq_len(nrow(h18))) stopifnot(sum(out$`GEA top 1%`[out$Group == GL[[h18$group[i]]]], na.rm = TRUE) == h18$overlap[i])
@@ -97,7 +97,7 @@ writeLines(c("<NUM> Data. All high-confidence sweep windows.","One row per group
     "Type: shared 3-fold rule (hard if P(hard) >= 3 P(soft), soft if P(soft) >= 3 P(hard), otherwise ambiguous).",
     "HaploSweep: WZA empirical p of the same target; top 5% / top 1% = WZA p <= 0.05 / 0.01; HaploSweep type (summed vote support >= 0.75 hard, <= 0.25 soft) given for top-5% targets. Empty = target without HaploSweep score.",
     "GEA: either 25-kb half of the target in the BayPass WZA empirical top 1% (or 5%) for any of climate PC1-3; empty = no GEA window passing the 30% callable filter.",
-    "FST: Hudson FST between the group and its sister (ancestral vs derived of the same clade); PBS: branch of this group in its derived-ancestral-reference trio. max = larger of the two 25-kb halves; top 5% = either half above the group's 95th percentile over 25-kb windows in its kept targets.",
+    "FST: Hudson FST between the group and its sister (core vs frontier of the same clade); PBS: branch of this group in its frontier-core-reference trio. max = larger of the two 25-kb halves; top 5% = either half above the group's 95th percentile over 25-kb windows in its kept targets.",
     "Sweep window in other groups: other groups where the same target is also a high-confidence sweep window (any type).",
     "Genes: annotated IM62 v3.1 genes overlapping the 50-kb target; Arabidopsis best hits are putative (orthology not confirmed), functions truncated to 80 characters.",
     "These are classifier calls and outlier flags, not confirmed causal loci; neighbouring targets are not independent."), file.path(DD, "D_sweep_windows.notes.txt"))

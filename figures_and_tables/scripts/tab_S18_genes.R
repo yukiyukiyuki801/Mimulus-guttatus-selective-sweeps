@@ -10,8 +10,8 @@ source("/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4/paper_figures_plosbio_202612
 C <- file.path(F, "selection_scans/candidate_genes_current_rules_20261205"); A <- file.path(F, "selection_scans/sweep_gene_functional_annotation_20261111")
 CATS <- c("Flowering and reproduction", "Temperature response", "Water, osmotic and ABA response", "Phenylpropanoid, flavonoid, terpenoid and UV", "Cuticle and wax")
 SHORT <- c("Flowering", "Temperature", "Water/ABA", "Phenylprop./UV", "Cuticle/wax")
-GA <- c("North anc" = "North ancestral", "North der" = "North derived", "South anc" = "South ancestral", "South der" = "South derived",
-        "Coast anc" = "Coast ancestral", "Coast der" = "Coast derived", "North (anc + der)" = "North clade", "South (anc + der)" = "South clade", "Coast (anc + der)" = "Coast clade")
+GA <- c("North anc" = "North core", "North der" = "North frontier", "South anc" = "South core", "South der" = "South frontier",
+        "Coast anc" = "Coast core", "Coast der" = "Coast frontier", "North (anc + der)" = "North clade", "South (anc + der)" = "South clade", "Coast (anc + der)" = "Coast clade")
 
 # ---------------- T_genes ----------------
 s <- read.delim(file.path(C, "results/sweep_window_gene_category_summary.tsv"), check.names = FALSE)
@@ -28,11 +28,11 @@ dfn <- read.delim(file.path(C, "go_categories/category_definitions.tsv"))
 defs <- sapply(CATS, function(c) paste(sprintf("%s %s", dfn$GO_id[dfn$category == c], dfn$GO_name[dfn$category == c]), collapse = ", "))
 write_tab(T1, "T_genes", "<NUM> Table. Sweep windows, genes and GO-defined trait categories per group and clade.",
   c("Sweep windows: 50-kb diPloSHIC targets with >= 200 segregating SNPs and >= 30% callable, P(hard)+P(soft) >= 0.9; hard / soft / ambiguous by the 3-fold rule.",
-    "Genes: annotated IM62 v3.1 genes overlapping sweep windows. Clade rows: windows and genes are the union of the ancestral and derived groups (counted once); their hard / soft / ambiguous columns are summed over the two groups.",
+    "Genes: annotated IM62 v3.1 genes overlapping sweep windows. Clade rows: windows and genes are the union of the core and frontier groups (counted once); their hard / soft / ambiguous columns are summed over the two groups.",
     "Trait categories (a gene can be in several): genes whose GO Biological Process annotation (release GO plus the Arabidopsis best hit's TAIR GO, putative transfer) equals or descends from:",
     paste0(SHORT, ": ", defs),
     "In brackets (group rows): share of sweep-window genes in the category divided by the share among all genes in the group's kept targets; ratios are 0.5-1.4 for the four larger categories; cuticle and wax ratios (0-2.48) rest on 0-3 sweep genes and 35 background genes. Ratios are descriptive (not tested); formal enrichment is in the g:SCS table.",
-    "Per-gene list: sweep-gene data file."))
+    "Genes without GO annotation (41% of sweep-window genes, e.g. a GIGANTEA-family gene, Migut.14G279200, in the South and Coast frontiers) are listed in the sweep-gene data file but not assigned to categories. Per-gene list: sweep-gene data file."))
 
 # ---------------- D_sweep_genes ----------------
 g <- read.delim(file.path(C, "results/candidate_genes_current_windows.tsv"), check.names = FALSE)
@@ -81,6 +81,6 @@ write_data(D, "D_sweep_genes", "<NUM> Data. Genes in sweep windows, with functio
   c("One row per gene and group sweep window (50-kb diPloSHIC target, >= 200 SNPs, >= 30% callable, P(hard)+P(soft) >= 0.9; type by the 3-fold rule). Coordinates 0-based, half-open.",
     "Arabidopsis best hit and description: IM62 v3.1 release annotation (putative; orthology not confirmed). Native annotation: release functional annotation.",
     "Trait categories: GO-defined categories (see the sweep-window gene summary table); Matching GO terms: the gene's GO Biological Process terms that equal or descend from a category term.",
-    "Fig 6A label: gene number in the function map of North der and South der (category letter + number).",
-    "Signal columns: within-group genome-wide percentiles of the stronger 25-kb half of the window (FST and PBS: own pair / trio; XP-EHH: derived vs ancestral of the same clade); GEA top 5%: WZA top 5% for any climate PC; CLR pct: SweepFinder2 maximum CLR of the 50-kb window; HaploSweep WZA p of the same target; Independent signals: number of FST/PBS (one signal), XP-EHH, GEA, CLR and HaploSweep in their top 5%."))
+    "Fig 6A label: gene number in the function map of North frontier and South frontier (category letter + number).",
+    "Signal columns: within-group genome-wide percentiles of the stronger 25-kb half of the window (FST and PBS: own pair / trio; XP-EHH: frontier vs core of the same clade); GEA top 5%: WZA top 5% for any climate PC; CLR pct: SweepFinder2 maximum CLR of the 50-kb window; HaploSweep WZA p of the same target; Independent signals: number of FST/PBS (one signal), XP-EHH, GEA, CLR and HaploSweep in their top 5%."))
 cat(dim(T1), dim(D), "\n")

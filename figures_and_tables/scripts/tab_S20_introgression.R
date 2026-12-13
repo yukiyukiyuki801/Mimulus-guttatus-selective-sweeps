@@ -1,4 +1,4 @@
-# nasutus introgression windows that overlap South sweep windows (Fig 7C-E, S20 Fig) and the
+# nasutus introgression windows that overlap South sweep windows (Fig 7C-E, S21 Fig) and the
 # genome-wide Dsuite f-branch values of Fig 7A.
 # Sources (read-only), selection_scans/species_level_introgression_20261113/:
 #   results/selected_window_fdM_fixed50kb.tsv.gz (trio P1 = guttatus Coast, P2 = guttatus South, P3 = nasutus; fixed 50-kb windows),
@@ -31,27 +31,27 @@ genes <- tapply(seq_len(nrow(gn)), gn$window, function(i) paste(ifelse(is.na(gn$
 mk <- function(x, idx) data.frame(Chromosome = x$chrom, `Window start (bp)` = x$start0, `Window end (bp)` = x$end0,
   fdM = round(x$f_dM, 3), D = round(x$D, 3), `dxy South-nasutus` = signif(x$dxy_P2P3, 3), `dxy Coast-nasutus` = signif(x$dxy_P1P3, 3),
   `Informative sites` = x$n_usable, `Top 1% + BH candidate` = ifelse(x$I1, "yes", ""),
-  `South anc sweep` = lab(sa)[idx], `South anc P(hard)+P(soft)` = round(sa$P[idx], 3), `South der sweep` = lab(sd)[idx], `South der P(hard)+P(soft)` = round(sd$P[idx], 3), check.names = FALSE)
+  `South core sweep` = lab(sa)[idx], `South core P(hard)+P(soft)` = round(sa$P[idx], 3), `South frontier sweep` = lab(sd)[idx], `South frontier P(hard)+P(soft)` = round(sd$P[idx], 3), check.names = FALSE)
 
 # ---- T_introgression_windows: top-5% fdM windows overlapping a South sweep window (Fig 7C) ----
 ov <- which(w$I2 & ((!is.na(sa$P) & sa$P >= 0.9) | (!is.na(sd$P) & sd$P >= 0.9)))
 T1 <- data.frame(Window = win[ov], mk(w[ov, ], ov), check.names = FALSE)
 m26 <- match(paste(w$chrom[ov], w$start0[ov]), paste(cr$chrom, cr$start0))
 T1$`Core SNP (bp)` <- cr$core_pos1[m26]; T1$`nasutus-like allele: nasutus` <- round(cr$f_nasutus[m26], 2)
-T1$`South anc` <- round(cr$f_South_anc[m26], 2); T1$`South der` <- round(cr$f_South_der[m26], 2); T1$`Coast` <- round(cr$f_coast[m26], 2)
+T1$`South core` <- round(cr$f_South_anc[m26], 2); T1$`South frontier` <- round(cr$f_South_der[m26], 2); T1$`Coast` <- round(cr$f_coast[m26], 2)
 T1$Genes <- unname(genes[T1$Window])
 chk <- unique(paste(o$chrom, o$start0)); stopifnot(setequal(chk, paste(w$chrom[ov], w$start0[ov])),
-  sum(T1$`South der sweep` %in% c("hard", "soft", "ambiguous")) == nl$overlap[nl$group == "south_der_node1194"],
-  sum(T1$`South anc sweep` %in% c("hard", "soft", "ambiguous")) == nl$overlap[nl$group == "south_anc_node1145_noSCH"], all(!is.na(m26)))
+  sum(T1$`South frontier sweep` %in% c("hard", "soft", "ambiguous")) == nl$overlap[nl$group == "south_der_node1194"],
+  sum(T1$`South core sweep` %in% c("hard", "soft", "ambiguous")) == nl$overlap[nl$group == "south_anc_node1145_noSCH"], all(!is.na(m26)))
 T1 <- T1[order(T1$Chromosome, T1$`Window start (bp)`), ]
-nt <- sprintf("%s: %d windows overlap vs %.1f expected (circular-shift 95%% interval %g-%g, p = %.2f).", c(south_anc_node1145_noSCH = "South ancestral", south_der_node1194 = "South derived")[nl$group],
+nt <- sprintf("%s: %d windows overlap vs %.1f expected (circular-shift 95%% interval %g-%g, p = %.2f).", c(south_anc_node1145_noSCH = "South core", south_der_node1194 = "South frontier")[nl$group],
   nl$overlap, nl$null_mean, nl$null_lo95, nl$null_hi95, nl$p)
 write_tab(T1, "T_introgression_windows", "<NUM> Table. nasutus introgression windows that overlap South sweep windows.",
   c("Introgression: fixed 50-kb windows, Dsuite trio P1 = guttatus Coast, P2 = guttatus South, P3 = M. nasutus (outgroup Porch). Windows with fdM in the top 5% (152 windows) of the 3,031 windows with >= 100 informative sites (of 4,876 grid windows); 'Top 1% + BH candidate' = also in the stricter candidate set (top 1% fdM and permutation BH q < 0.05).",
     "fdM, D: per-window statistics of that trio (positive = excess sharing between South and nasutus). dxy: mean pairwise divergence per site.",
-    "Sweep: South ancestral / derived diPloSHIC call of the same 50-kb target (>= 200 segregating SNPs, >= 30% callable): hard / soft / ambiguous (3-fold rule) if P(hard)+P(soft) >= 0.9, otherwise 'not a sweep' with the score; 'not eligible' = target removed by the SNP filter.",
+    "Sweep: South core / frontier diPloSHIC call of the same 50-kb target (>= 200 segregating SNPs, >= 30% callable): hard / soft / ambiguous (3-fold rule) if P(hard)+P(soft) >= 0.9, otherwise 'not a sweep' with the score; 'not eligible' = target removed by the SNP filter.",
     nt,
-    "nasutus-like allele: frequency of the nasutus-enriched allele at the window's core SNP (original calls) in nasutus, South ancestral, South derived and Coast guttatus.",
+    "nasutus-like allele: frequency of the nasutus-enriched allele at the window's core SNP (original calls) in nasutus, South core, South frontier and Coast guttatus.",
     "Genes: annotated genes in the window; '-like' symbols are Arabidopsis best hits (putative).",
     "All top-5% fdM windows: introgression data file."))
 
@@ -60,7 +60,7 @@ i2 <- which(w$I2); D <- data.frame(Window = win[i2], mk(w[i2, ], i2), check.name
 D <- D[order(-D$fdM), ]
 write_data(D, "D_introgression_windows", "<NUM> Data. nasutus to South guttatus introgression windows (top 5% fdM).",
   c("Fixed 50-kb windows, Dsuite trio P1 = guttatus Coast, P2 = guttatus South, P3 = M. nasutus, outgroup Porch; top 5% of fdM among tested windows; sorted by fdM.",
-    "Top 1% + BH candidate: also in the strict candidate set. Sweep columns: South ancestral / derived diPloSHIC calls of the same target (current rules), as in the introgression x sweep table."))
+    "Top 1% + BH candidate: also in the strict candidate set. Sweep columns: South core / frontier diPloSHIC calls of the same target (current rules), as in the introgression x sweep table."))
 
 # ---- D_dsuite: genome-wide f-branch, all values >= 0.02 (Fig 7A prints >= 0.1); data file, not a table (8 Dec 2026) ----
 rd <- function(f, skip = 0) { x <- read.delim(file.path(I, "dsuite/out/main", f), nrows = 22, skip = skip, check.names = FALSE); x$Outgroup <- NULL; x }

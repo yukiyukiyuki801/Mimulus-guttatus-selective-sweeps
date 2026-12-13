@@ -2,7 +2,7 @@
 
 Purpose: train one diPloSHIC convolutional neural network per focal group on discoal simulations under the group's own single-population moments history, score every eligible 50-kb window, and apply the reporting rules used in the paper (SNP-poor filter, P(hard)+P(soft) >= 0.9, 3-fold typing).
 
-Manuscript items: Fig 3A-C (diPloSHIC parts), S10 Fig A-B, S11 Fig B-D (A uses `12_robustness`), S9 Table, S2 Data (window calls); training demographies also feed Fig 4A and the robustness tests in `12_robustness`.
+Manuscript items: Fig 3A-C (diPloSHIC parts), S11 Fig A-B, S12 Fig B-D (A uses `12_robustness`), S9 Table, S2 Data (window calls); training demographies also feed Fig 4A and the robustness tests in `12_robustness`.
 
 All paths in the code are absolute and start at the project root `CH4 = /gpfs/ycga/work/coughlan/ps2327/mimulus/ch4`. Scripts import each other by path, so they keep the numbered file names they had on the cluster.
 
@@ -35,7 +35,7 @@ All paths in the code are absolute and start at the project root `CH4 = /gpfs/yc
    - `window_snp_counts/empirical.py` (from `h12_discoal_fixed50kb_20261120`): within-group segregating SNPs and callable fraction of each 50-kb window.
    - `h6_snp_poor_filter.py`: joins these to the predictions; `keep_primary` = >= 200 SNPs and >= 30% callable -> `results/H6_targets_with_SNP_counts.tsv`.
    - `h19_slide_figures.R`: counts and hard share under P(hard)+P(soft) >= 0.9 and the 3-fold rule -> `results/H19_diploshic_current_rules_counts.tsv`.
-   - `h7_diploshic_detection_typing.py`: detection and typing accuracy on held-out simulations -> `results/H7_diploshic_detection_typing.tsv` (S10 Fig A-B).
+   - `h7_diploshic_detection_typing.py`: detection and typing accuracy on held-out simulations -> `results/H7_diploshic_detection_typing.tsv` (S11 Fig A-B).
    - `h16_six_group_overlap_current_rules.py` (10,000 chromosome-wise circular shifts) and `h16b_snp_matched_null.py` (permutation within SNP-density deciles) -> `results/H16_six_group_patterns.tsv` etc. (Fig 3B); `h16_upset.R` draws the exploratory UpSet.
 
 Run commands: `python -I -B <script> <mode> <group> [task]` with `CH4/tools/diploshic_env/bin/python` (simulation, features, CNN) or `CH4/tools/coast_demography_env/bin/python` (moments); R scripts with `Rscript` (R 4.4.1).

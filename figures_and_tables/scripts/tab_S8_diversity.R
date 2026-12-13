@@ -1,12 +1,12 @@
 source("/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4/paper_figures_plosbio_20261204/software/table_helpers.R")
 # S6 Table, diversity, LD, ROH, heterozygosity and genetic load per group, with
 # ancestral-vs-derived tests, for all plants and without selfed G2+ lines.
-# Sources (same as Fig 2 and S8 Fig):
+# Sources (same as Fig 2 and S9 Fig):
 #   results/six_group_anc_der_tests.tsv (software/six_group_tests.py): medians and tests used for the Fig 2 stars
 #     (pi, Tajima's D: medians of 1-Mb block means of 25-kb primary-pass windows, Wilcoxon signed-rank on paired blocks;
 #      heterozygosity, total ROH, load: per-individual medians, Mann-Whitney U, all plants and without G2+ lines)
 #   selection_scans/selfing_sensitivity_diversity_roh_20261204/results/diversity_group_set_summary.tsv (genome-wide pi,
-#     Watterson's theta, mean window Tajima's D; FULL and NO_G2PLUS sets; S8 Fig A)
+#     Watterson's theta, mean window Tajima's D; FULL and NO_G2PLUS sets; S9 Fig A)
 #   selection_scans/ld_decay_figure_20261124/results/LD_decay_distances.tsv (50% / 90% LD decay; Fig 2B)
 SS <- file.path(F, "selection_scans")
 P <- list(North = c("north_anc_node672", "north_der_node968"), South = c("south_anc_node1145_noSCH", "south_der_node1194"),
@@ -20,7 +20,7 @@ add <- function(stat, set, summ, vals, diff, p, test) {
   r <- data.frame(Statistic = stat, `Sample set` = set, Summary = summ, check.names = FALSE)
   for (g in GO) r[[GL[[g]]]] <- vals[[g]]
   r$Test <- test
-  for (c in names(P)) { r[[paste(c, "der - anc")]] <- diff[[c]]; r[[paste(c, "p")]] <- p[[c]] }
+  for (c in names(P)) { r[[paste(c, "frontier - core")]] <- diff[[c]]; r[[paste(c, "p")]] <- p[[c]] }
   rows[[length(rows) + 1]] <<- r
 }
 SETL <- c(all = "All plants", without_G2plus = "Without selfed G2+ lines")
@@ -29,8 +29,8 @@ tested <- list(pi = c("Nucleotide diversity pi (25-kb windows)", "Median of 1-Mb
                tajimas_d = c("Tajima's D (25-kb windows)", "Median of 1-Mb block means", "Wilcoxon signed-rank, paired 1-Mb blocks"),
                heterozygosity = c("Heterozygosity per called site", "Median per individual", "Mann-Whitney U"),
                ROH_total_Mb = c("Total ROH >= 100 kb (Mb)", "Median per individual", "Mann-Whitney U"),
-               load_deleterious = c("Derived deleterious (SIFT <= 0.05) / synonymous", "Median per individual", "Mann-Whitney U"),
-               load_lof = c("Derived loss-of-function / synonymous", "Median per individual", "Mann-Whitney U"))
+               load_deleterious = c("Frontier deleterious (SIFT <= 0.05) / synonymous", "Median per individual", "Mann-Whitney U"),
+               load_lof = c("Frontier loss-of-function / synonymous", "Median per individual", "Mann-Whitney U"))
 for (st in names(tested)) for (s in names(SETL)) {
   t <- TS[TS$statistic == st & TS$set == s, ]; if (!nrow(t)) next
   stopifnot(nrow(t) == 3)
@@ -70,9 +70,9 @@ for (k in c(decay50_kb = "LD decay to 50% (kb)", decay90_kb = "LD decay to 90% (
 tab <- do.call(rbind, rows)
 stopifnot(nrow(tab) == 10 + 2 + 6 + 2, !anyNA(tab$Statistic))
 # check: values equal the Fig 2 test table
-stopifnot(tab[tab$Statistic == tested$pi[1], "North ancestral"] == fmt(TS$median_anc[TS$statistic == "pi" & TS$clade == "North"]))
-write_tab(tab, "T_diversity_tests", "<NUM> Table. Diversity, linkage disequilibrium, runs of homozygosity, heterozygosity and genetic load in the six groups, with ancestral-versus-derived tests.",
-  c("Values are per group; 'der - anc' is the derived minus the ancestral value within each clade (North, South, Coast).",
+stopifnot(tab[tab$Statistic == tested$pi[1], "North core"] == fmt(TS$median_anc[TS$statistic == "pi" & TS$clade == "North"]))
+write_tab(tab, "T_diversity_tests", "<NUM> Table. Diversity, linkage disequilibrium, runs of homozygosity, heterozygosity and genetic load in the six groups, with core-versus-frontier tests.",
+  c("Values are per group; 'frontier - core' is the frontier minus the core value within each clade (North, South, Coast).",
     "pi and Tajima's D (25-kb windows): 25-kb windows with >= 30% callable sequence were averaged within 1-Mb blocks; values are medians of block means; blocks present in both groups of a clade were compared with a two-sided Wilcoxon signed-rank test (blocks reduce window autocorrelation). Tested with all plants only.",
     "Heterozygosity per called site, total ROH (PLINK, runs >= 100 kb) and genetic load (est-sfs weighted derived deleterious or loss-of-function alleles divided by synonymous, SNPable-masked): medians per individual (Fig 2F plots means), two-sided Mann-Whitney U test, for all plants and without selfed lab lines of generation G2 or later (G2+).",
     "Genome-wide pi, Watterson's theta and mean Tajima's D are pooled estimates over all callable sites for all plants and without G2+ lines; not tested (one value per group). Coast without G2+ lines has only 6 and 5 plants.",

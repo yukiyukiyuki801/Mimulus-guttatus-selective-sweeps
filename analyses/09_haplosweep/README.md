@@ -2,7 +2,7 @@
 
 Purpose: score every SNP with HaploSweep (iHSL and RiHSL), evaluate detection and hard/soft typing on Mimulus partial-sweep simulations, and type real sweep windows with the same reference libraries.
 
-Manuscript items: Fig 3C (bottom) and 3D (HaploSweep windows), S10 Fig C-D, S9 Table (HaploSweep rows), S2 Data (HaploSweep columns). GEA overlap of HaploSweep windows is in `10_selection_statistics_and_GEA`.
+Manuscript items: Fig 3C (bottom) and 3D (HaploSweep windows), S11 Fig C-D, S9 Table (HaploSweep rows), S2 Data (HaploSweep columns). GEA overlap of HaploSweep windows is in `10_selection_statistics_and_GEA`.
 
 All paths are absolute under `CH4 = /gpfs/ycga/work/coughlan/ps2327/mimulus/ch4`.
 
@@ -23,10 +23,10 @@ All paths are absolute under `CH4 = /gpfs/ycga/work/coughlan/ps2327/mimulus/ch4`
    - `prepare.py` defines cohorts; only the six Mimulus cohorts (`kind = mimulus_baseline`) are reported. The human and equilibrium cohorts in the same design were not reported.
    - `controller.py worker <i>` -> `simulate.py`: msms with true phase, 550-kb loci, selected site at the center, sample sizes of each group (34-56 haplotypes), onset U(0, 2,000) generations, hard from one copy, soft from f0 U(1e-8, 0.05); `founder_gate.py` and the Java observers in `java_src/` (compiled against msms) keep sweeps with sampled frequency 0.05-0.95 and exactly one (hard) or >= 2 (soft) sampled founder lineages. 10,000 reference and 1,000 test histories per class and group.
    - `controller.py analyze <i>` -> `analyze.py`: native calc/norm, 200-nearest-reference votes in (|iHSL|, sign-selected RiHS) -> `runs/analyze_*/performance.tsv`, `AUC.tsv`, `reference_SNP_scores.tsv.gz`; `report.py` -> `results/detection.tsv`. `evaluation_fixture.py` checks the analysis on a fixture; `resume_monitor.py` restarts the monitor.
-   - `six_group_summary.py` (run in the root) -> `results_summary/six_group_paper_scope_summary.tsv` (precision/recall of significant true SNPs, AUC; S10 Fig C).
+   - `six_group_summary.py` (run in the root) -> `results_summary/six_group_paper_scope_summary.tsv` (precision/recall of significant true SNPs, AUC; S11 Fig C).
 3. `3_empirical_typing/` (root `selection_scans/haplosweep_empirical_typing_20261126`)
    - `run.sbatch` -> `type_real.py <group>`: significant SNPs (P(iHSL) < 0.01) typed by the 200-nearest-reference votes (hard if vote_HARD >= 3 vote_SOFT, soft if the reverse); windows = diPloSHIC targets passing the SNP filter; WZA on P(iHSL) with weights q(1-q), standardized within 20 SNP-count bins, empirical tail p; window type from summed votes of significant SNPs (hard >= 0.75, soft <= 0.25).
-   - `plot_real.R` -> `results/hard_share_haplosweep_vs_diploshic.tsv` (S10 Fig D).
+   - `plot_real.R` -> `results/hard_share_haplosweep_vs_diploshic.tsv` (S11 Fig D).
 
 Commands: `CH4/tools/diploshic_env/bin/python <script> <stage> <i>` (see `.sbatch`); R scripts with `Rscript` (R 4.4.1).
 

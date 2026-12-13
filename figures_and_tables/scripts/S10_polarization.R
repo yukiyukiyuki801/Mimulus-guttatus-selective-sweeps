@@ -1,4 +1,4 @@
-# S6 Fig, polarization checks (note 43 P1, P2).
+# S7 Fig, polarization checks (note 43 P1, P2).
 # A Porch vs tilingii ancestral state: agreement among SNPs where tilingii is homozygous for one of the two alleles, by Porch-derived
 #   allele frequency in the pair, and at the Q2 sweep markers (P1_porch_vs_tilingii_polarization.tsv).
 # B est-sfs 2.04 (model 2) vs the direct Porch calls: Porch-only (A) and tilingii + Porch (B) (P2_estsfs_polarity_comparison.tsv).
@@ -34,6 +34,6 @@ pB <- ggplot(p2, aes(s, v, colour = pair, shape = what, group = interaction(pair
   theme_ch4(B) + theme(axis.text.x = element_text(angle = 30, hjust = 1), legend.position = "bottom", legend.box = "vertical",
                        legend.spacing.y = unit(0, "pt"), plot.title = element_text(size = B + 1))
 p <- (pA + labs(tag = "A")) | (pB + labs(tag = "B")); p <- p & theme(plot.tag = element_text(face = "bold", size = 10))
-ggsave(file.path(O, "figures/S9_Fig_polarization.png"), p, width = 7.5, height = 3.6, dpi = 300, device = agg_png, bg = "white")
-ggsave(file.path(O, "figures/S9_Fig_polarization.pdf"), p, width = 7.5, height = 3.6, device = grDevices::cairo_pdf)
+ggsave(file.path(O, "figures/S10_Fig_polarization.png"), p, width = 7.5, height = 3.6, dpi = 300, device = agg_png, bg = "white")
+ggsave(file.path(O, "figures/S10_Fig_polarization.pdf"), p, width = 7.5, height = 3.6, device = grDevices::cairo_pdf)
 cat("done\n")

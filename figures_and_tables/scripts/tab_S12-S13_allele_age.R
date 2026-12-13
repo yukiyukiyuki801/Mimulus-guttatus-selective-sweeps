@@ -1,5 +1,5 @@
 # tables of allele age (Relate, interval rule vs FSC split) and CLUES2 selection strength for the
-# current sweep windows (keep_primary: >= 200 SNPs, >= 30% callable; P(hard)+P(soft) >= 0.9; 3-fold type rule). Matches S14 Fig A-C.
+# current sweep windows (keep_primary: >= 200 SNPs, >= 30% callable; P(hard)+P(soft) >= 0.9; 3-fold type rule). Matches S15 Fig A-C.
 # Sources (read-only):
 #   selection_scans/q2_clues2_current_windows_20261205/results/Q2_current_windows_markers.tsv, Q2_current_windows_summary.tsv
 #   selection_scans/q2_clues2_current_windows_20261205/results/CLUES2_current_windows_markers.tsv, CLUES2_current_windows_der_vs_anc.tsv
@@ -9,13 +9,13 @@
 source("/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4/paper_figures_plosbio_20261204/software/table_helpers.R")
 # write_data: shared helper in table_helpers.R (numbered file names, 8 Dec 2026)
 S <- file.path(F, "selection_scans"); D <- file.path(S, "q2_clues2_current_windows_20261205/results")
-cl <- c(north = "North", south = "South", coast = "Coast"); lin <- c(anc = "ancestral", der = "derived")
+cl <- c(north = "North", south = "South", coast = "Coast"); lin <- c(anc = "core", der = "frontier")
 GO6 <- unname(GL)
 
 # ---------------- T_relate_age ----------------
 m <- read.delim(file.path(D, "Q2_current_windows_markers.tsv"))
 m <- m[m$marker_recipe == "native_default_top1_iSAFE" & m$central_sweep_score >= 0.9, ]
-m <- m[!duplicated(m[, c("pair", "target", "unique_mutation_id")]), ]           # as S14 Fig A/B
+m <- m[!duplicated(m[, c("pair", "target", "unique_mutation_id")]), ]           # as S15 Fig A/B
 m$Group <- paste(cl[m$pair], lin[m$target])
 sm <- read.delim(file.path(D, "Q2_current_windows_summary.tsv"))
 sm <- sm[sm$support_cutoff == 0.9 & sm$recipe == "native_default_top1_iSAFE", ]
@@ -40,7 +40,7 @@ A <- do.call(rbind, lapply(GO6, function(g) { d <- m[m$Group == g, ]
   rbind(one(d, g, "all"), do.call(rbind, lapply(c("hard", "soft", "ambiguous"), function(ty) if (any(d$type3 == ty)) one(d[d$type3 == ty, ], g, ty)))) }))
 stopifnot(sum(A$`Markers dated`[A$`Window type` == "all"]) == nrow(m), all(A$Ambiguous + A$`Pre-split` + A$`Post-split` == A$`Markers dated`))
 ct <- sm[sm$type == "all", ]
-ctxt <- sprintf("%s derived minus ancestral post-split excess %+.2f [95%% CI %+.2f, %+.2f]; private-young fraction %+.2f [%+.2f, %+.2f].",
+ctxt <- sprintf("%s frontier minus core post-split excess %+.2f [95%% CI %+.2f, %+.2f]; private-young fraction %+.2f [%+.2f, %+.2f].",
   cl[ct$pair], ct$der_minus_anc_post_excess, ct$der_minus_anc_post_excess_lo, ct$der_minus_anc_post_excess_hi,
   ct$der_minus_anc_frac_private_young, ct$der_minus_anc_frac_private_young_lo, ct$der_minus_anc_frac_private_young_hi)
 write_tab(A, "T_relate_age", "<NUM> Table. Relate ages of sweep-window alleles relative to the FSC split, per group and window type.",
@@ -50,7 +50,7 @@ write_tab(A, "T_relate_age", "<NUM> Table. Relate ages of sweep-window alleles r
     "False-post rate: fraction of truly pre-split selected alleles called post-split in Relate simulations with real-data settings (Q7b; 'all' windows, per focal group). Post-split excess = fraction post-split minus false-post rate.",
     "Private and young: allele absent from the partner group (< 10%) and median age younger than the split.",
     "Median age and bounds: medians across markers of each marker's Relate median, lower and upper 95% bound (generations; 1 generation = 1 year).",
-    "Derived minus ancestral, 1,000 bootstraps over 1-Mb blocks (all window types):", ctxt,
+    "Frontier minus core, 1,000 bootstraps over 1-Mb blocks (all window types):", ctxt,
     "Relate overestimates the ages of young alleles in simulations, so post-split fractions are lower bounds; the marker is linked to the sweep, not a known causal allele."))
 
 # ---------------- T_clues2 ----------------
@@ -83,7 +83,7 @@ B <- data.frame(Group = paste(cl[M$pair], lin[M$target]), Chromosome = M$chrom,
 B <- B[order(match(B$Group, GO6), B$Chromosome, B$`Window start (bp)`), ]
 stopifnot(nrow(B) == 914, sum(B$Status == "fitted") == 385)
 cs <- read.delim(file.path(D, "CLUES2_current_windows_der_vs_anc.tsv"))
-cn <- sprintf("%s: derived minus ancestral median s recent %+.5f [95%% CI %+.5f, %+.5f] (%d / %d fitted markers).", cl[cs$pair],
+cn <- sprintf("%s: frontier minus core median s recent %+.5f [95%% CI %+.5f, %+.5f] (%d / %d fitted markers).", cl[cs$pair],
   cs$der_minus_anc_median_s_recent, cs$lo95, cs$hi95, cs$n_anc, cs$n_der)
 write_data(B, "D_clues2_markers", "<NUM> Data. CLUES2 selection estimates per marker.",
   c("One row per current sweep window (50-kb diPloSHIC target, >= 200 SNPs, >= 30% callable, P(hard)+P(soft) >= 0.9; type by the 3-fold rule).",
@@ -93,7 +93,7 @@ write_data(B, "D_clues2_markers", "<NUM> Data. CLUES2 selection estimates per ma
     "logLR: log-likelihood ratio against s = 0. Preferred model: two-epoch if its AIC is lower by > 2.",
     "Group comparisons use the two-epoch s recent (1,000 bootstraps over 1-Mb blocks):", cn,
     "s is estimated given each group's own Relate coalescence history; the marker is linked to the sweep, not a known causal allele."))
-# summary per group and window type (two-epoch s recent, as in S14 Fig C)
+# summary per group and window type (two-epoch s recent, as in S15 Fig C)
 q <- function(x, p) signif(quantile(x, p, names = FALSE), 3)
 C2 <- do.call(rbind, lapply(GO6, function(g) do.call(rbind, lapply(c("all", "hard", "soft", "ambiguous"), function(ty) {
   d <- B[B$Group == g & (ty == "all" | B$`Window type` == ty), ]; if (!nrow(d)) return(NULL); e <- d[d$Status == "fitted", ]
@@ -113,6 +113,6 @@ write_tab(C2, "T_clues2", "<NUM> Table. CLUES2 selection strength of sweep-windo
     "Fitted markers: windows with a native iSAFE marker that passed QC and a complete CLUES2 fit. No eligible marker: no candidate passed QC. Not estimable: allele fixed or allele states changed by the Relate branch sampler.",
     "s recent / s older: two-epoch CLUES2 model (0-20,000 and 20,000-50,000 generations), h = 0.5, 20 Relate genealogies of the focal group. IQR across markers. Recent CI above / below 0: markers whose native 95% interval of s recent excludes 0.",
     "Two-epoch preferred: AIC lower than the constant-s model by > 2; otherwise constant.",
-    "Derived minus ancestral median s recent, 1,000 bootstraps over 1-Mb blocks:", cn,
+    "Frontier minus core median s recent, 1,000 bootstraps over 1-Mb blocks:", cn,
     "s depends on each group's own Relate coalescence history; markers are linked to the sweep, not known causal alleles. Per-marker estimates: CLUES2 data file."))
 cat("relate", dim(A), "clues", dim(C2), "markers", dim(B), "\n")

@@ -14,8 +14,8 @@ source(file.path(O, "style/ch4_palette.R")); source(file.path(O, "software/theme
 suppressPackageStartupMessages(library(ggrepel))
 B <- 8
 small <- small8
-gl <- c(north_anc_node672 = "North anc", north_der_node968 = "North der", south_anc_node1145_noSCH = "South anc",
-        south_der_node1194 = "South der", coast_anc_node997 = "Coast anc", coast_der_node1057 = "Coast der")
+gl <- c(north_anc_node672 = "North core", north_der_node968 = "North frontier", south_anc_node1145_noSCH = "South core",
+        south_der_node1194 = "South frontier", coast_anc_node997 = "Coast core", coast_der_node1057 = "Coast frontier")
 TY <- SWEEP[c("hard", "soft", "ambiguous")]
 
 # ---- A: raw diPloSHIC five-class calls (argmax, no score cutoff; SNP-poor targets removed) ----
@@ -25,7 +25,7 @@ CL <- c(hard = "Hard", soft = "Soft", linkedHard = "Linked hard", linkedSoft = "
 CLC <- c(Hard = "#3F007D", Soft = "#9E9AC8", "Linked hard" = "#4D4D4D", "Linked soft" = "#8A8A8A", Neutral = "#E3E3E3")   # hard/soft as panel C; linked classes darker greys than panel C ambiguous (#BDBDBD)
 DARK <- c("Hard", "Linked hard")   # white text on these segments, black elsewhere
 fc <- as.data.frame(table(g = gl[h6$group], cls = h6$predicted_class)); fc$tot <- ave(fc$Freq, fc$g, FUN = sum); fc$f <- fc$Freq / fc$tot
-fc$g <- factor(fc$g, levels = GROUP_ORDER); fc$cls <- factor(CL[as.character(fc$cls)], levels = rev(CL))
+fc$g <- factor(to_cf(fc$g), levels = GROUP_ORDER); fc$cls <- factor(CL[as.character(fc$cls)], levels = rev(CL))
 tt <- aggregate(Freq ~ g, fc, sum); hs <- fc[fc$cls == "Hard", ]; ss <- fc[fc$cls == "Soft", ]
 tt$share <- hs$Freq[match(tt$g, hs$g)] / (hs$Freq[match(tt$g, hs$g)] + ss$Freq[match(tt$g, ss$g)])
 # Vertical stacked bars (10 Dec 2026, user): one bar per group, every segment labelled inside the bar with "count (percent)".
@@ -51,8 +51,8 @@ pA <- ggplot(fc, aes(x, f, fill = cls)) + geom_col(width = BW, position = positi
   scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1), expand = c(0, 0)) + labs(x = NULL, y = "Fraction of 50-kb windows") +
   theme_ch4(B) + small + theme(legend.position = "top", legend.margin = margin(0, 0, 0, 0), legend.justification = "left") +
   guides(fill = guide_legend(nrow = 1, title.position = "left"))
-pA2 <- ggplot(tt, aes(factor(g, levels = GROUP_ORDER), share, fill = g)) + geom_col(width = 0.88) + scale_fill_manual(values = GROUP, guide = "none") +
-  geom_text(aes(y = pmax(share, 0.09) - 0.045, label = sub("^0", "", sprintf("%.2f", share)), colour = g %in% c("North anc", "South anc", "Coast anc")), size = TXT) +
+pA2 <- ggplot(tt, aes(factor(to_cf(g), levels = GROUP_ORDER), share, fill = g)) + geom_col(width = 0.88) + scale_fill_manual(values = GROUP, guide = "none") +
+  geom_text(aes(y = pmax(share, 0.09) - 0.045, label = sub("^0", "", sprintf("%.2f", share)), colour = g %in% c("North core", "South core", "Coast core")), size = TXT) +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +
   scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1), expand = c(0, 0)) +
   labs(x = NULL, y = "Hard / (hard + soft)") + theme_ch4(B) + small + theme(axis.text.x = element_text(angle = 40, hjust = 1))
@@ -65,7 +65,7 @@ d2 <- read.delim(file.path(HS, "window_summary.tsv")); d2 <- d2[d2$WZA == 0.05, 
 d2 <- data.frame(g = gl[d2$group], method = "HaploSweep\n(WZA top 5% windows)", hard = d2$hard, soft = d2$soft, ambiguous = d2$ambig)
 dc <- rbind(d1, d2); dc$n <- dc$hard + dc$soft + dc$ambiguous; dc$share <- dc$hard / (dc$hard + dc$soft)
 cl <- do.call(rbind, lapply(c("hard", "soft", "ambiguous"), function(k) data.frame(g = dc$g, method = dc$method, type = k, f = dc[[k]] / dc$n)))
-cl$g <- factor(cl$g, levels = GROUP_ORDER); cl$type <- factor(cl$type, levels = c("ambiguous", "soft", "hard")); dc$g <- factor(dc$g, levels = GROUP_ORDER)
+cl$g <- factor(to_cf(cl$g), levels = GROUP_ORDER); cl$type <- factor(cl$type, levels = c("ambiguous", "soft", "hard")); dc$g <- factor(to_cf(dc$g), levels = GROUP_ORDER)
 pC <- ggplot(cl, aes(g, f, fill = type)) + geom_col(width = 0.75) + facet_wrap(~ method, ncol = 1) +
   geom_text(data = dc, aes(g, 1.04, label = format(n, big.mark = ",")), inherit.aes = FALSE, size = TXT, vjust = 0) +
   geom_point(data = dc, aes(g, share), inherit.aes = FALSE, shape = 23, fill = "white", size = 1.6, stroke = 0.4) +
@@ -104,11 +104,11 @@ pE <- ggplot(ob, aes(n, g, fill = set)) + geom_col(width = 0.7, colour = "white"
 # ---- F: enrichment of other signals at diPloSHIC sweep windows ----
 en <- read.delim(file.path(E, "all_enrichment_at_diploshic_sweeps.tsv"), check.names = FALSE)
 keep <- c("FST (high)" = 5, "PBS (high)" = 5, "XP-EHH (der vs anc)" = 5, "GEA WZA (top 1%, any PC)" = 1, "SweepFinder2 CLR (high)" = 5,
-          "pi (low)" = 5, "Tajima's D (low)" = 5, "dxy (low)" = 5, "Fis (high)" = 5)
+          "pi (low)" = 5, "Tajima's D (low)" = 5, "Fis (high)" = 5)  # dxy removed (11 Dec 2026, author request)
 en <- en[en$statistic %in% names(keep) & en$tail_pct == keep[en$statistic], ]
 lab <- c("FST (high)" = "FST", "PBS (high)" = "PBS", "XP-EHH (der vs anc)" = "XP-EHH", "GEA WZA (top 1%, any PC)" = "GEA (top 1%)",
-         "SweepFinder2 CLR (high)" = "CLR", "pi (low)" = "pi (low)", "Tajima's D (low)" = "Tajima's D (low)", "dxy (low)" = "dxy (low)", "Fis (high)" = "Fis")
-en$s <- factor(lab[en$statistic], levels = rev(lab)); en$g <- factor(gl[en$group], levels = GROUP_ORDER)
+         "SweepFinder2 CLR (high)" = "CLR", "pi (low)" = "pi (low)", "Tajima's D (low)" = "Tajima's D (low)", "Fis (high)" = "Fis")
+en$s <- factor(lab[en$statistic], levels = rev(lab)); en$g <- factor(to_cf(gl[en$group]), levels = GROUP_ORDER)
 en$lab <- paste0(sprintf("%.1f", en$enrichment), ifelse(SIG(en$p) == "n.s.", "", paste0("\n", SIG(en$p))))
 pF <- ggplot(en, aes(g, s, fill = pmin(enrichment, 6))) + geom_tile(colour = "white", linewidth = 0.4) +
   geom_text(aes(label = lab, colour = enrichment > 3.5), size = TXT, lineheight = 0.8) + scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +

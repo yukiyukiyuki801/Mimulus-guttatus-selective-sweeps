@@ -1,4 +1,4 @@
-# S8 Fig, diPloSHIC thresholds and SNP-poor targets.
+# S9 Fig, diPloSHIC thresholds and SNP-poor targets.
 # A hard share hard / (hard + soft) with exact (Clopper-Pearson) 95% CI under plain argmax and the 3-fold rule at P(H)+P(S) >= 0.7 / 0.9, without
 #   and with the SNP-poor filter (>= 200 within-group segregating SNPs, >= 30% callable)
 #   (current_rule_retabulation_20261207/results/hard_share_by_rule.tsv; panel skipped if the file is missing).
@@ -8,9 +8,9 @@
 suppressPackageStartupMessages({library(ggplot2); library(patchwork); library(ragg)})
 F <- "/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4"; O <- file.path(F, "paper_figures_plosbio_20261204"); S <- file.path(F, "selection_scans")
 source(file.path(O, "style/ch4_palette.R")); source(file.path(O, "software/theme_min8.R")); B <- 8
-gl <- c(north_anc_node672 = "North anc", north_der_node968 = "North der", south_anc_node1145_noSCH = "South anc",
-        south_der_node1194 = "South der", coast_anc_node997 = "Coast anc", coast_der_node1057 = "Coast der")
-gfac <- function(x) factor(x, levels = GROUP_ORDER); xg <- theme(axis.text.x = element_text(angle = 40, hjust = 1))
+gl <- c(north_anc_node672 = "North core", north_der_node968 = "North frontier", south_anc_node1145_noSCH = "South core",
+        south_der_node1194 = "South frontier", coast_anc_node997 = "Coast core", coast_der_node1057 = "Coast frontier")
+gfac <- function(x) factor(to_cf(x), levels = GROUP_ORDER); xg <- theme(axis.text.x = element_text(angle = 40, hjust = 1))
 
 # ---- A ----
 HR <- file.path(S, "current_rule_retabulation_20261207/results/hard_share_by_rule.tsv")
@@ -67,6 +67,6 @@ mid <- (pB + labs(tag = if (is.null(pA)) "A" else "B")) | (pC + labs(tag = if (i
 p <- if (is.null(pA)) mid / (pD + labs(tag = "C")) + plot_layout(heights = c(1, 1.7)) else
   (pA + labs(tag = "A")) / mid / (pD + labs(tag = "D")) + plot_layout(heights = c(0.85, 1, 1.9))
 p <- p & theme(plot.tag = element_text(face = "bold", size = 10))
-ggsave(file.path(O, "figures/S11_Fig_thresholds.png"), p, width = 7.5, height = 8.75, dpi = 300, device = agg_png, bg = "white")
-ggsave(file.path(O, "figures/S11_Fig_thresholds.pdf"), p, width = 7.5, height = 8.75, device = grDevices::cairo_pdf)
+ggsave(file.path(O, "figures/S12_Fig_thresholds.png"), p, width = 7.5, height = 8.75, dpi = 300, device = agg_png, bg = "white")
+ggsave(file.path(O, "figures/S12_Fig_thresholds.pdf"), p, width = 7.5, height = 8.75, device = grDevices::cairo_pdf)
 print(fr); cat("done\n")

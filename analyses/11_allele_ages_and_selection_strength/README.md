@@ -4,7 +4,7 @@ Purpose: date the derived allele of one marker per sweep window with Relate and 
 (pre-split, post-split or ambiguous), estimate recent selection coefficients and allele-frequency trajectories with CLUES2, and
 measure with simulations how often Relate calls truly pre-split alleles post-split.
 
-Manuscript items: S14 Fig A-F, S12 Table, S13 Table, S3 Data (CLUES2 per marker), and the Relate age-recovery row of S14 Table.
+Manuscript items: S15 Fig A-F, S12 Table, S13 Table, S3 Data (CLUES2 per marker), and the Relate age-recovery row of S14 Table.
 Methods section "Allele ages and selection strength" and S1 Text "Relate and CLUES2".
 
 All scripts use absolute paths under the project root `CH4 = /gpfs/ycga/work/coughlan/ps2327/mimulus/ch4`. Analysis roots named
@@ -116,7 +116,7 @@ SLiM 5.2.
    (`sweep.slim`; local selection, s log-uniform 0.001-0.1, mu U(7e-9, 2.3e-8), r exponential(4e-8) <= 8e-8, Q = 20), then Relate
    with the real-data settings and the true selected SNP dated. `c4b_common.py` supplies the callability-mask donors.
    `q7b_common.py` holds shared definitions (FSC parameter files, split intervals, priors).
-4. `q7b_summarize.py`: outputs `results/q7b_runs.tsv` (S14 Fig D) and `results/q7b_true_origin_by_group.tsv` (S14 Fig E, false-post
+4. `q7b_summarize.py`: outputs `results/q7b_runs.tsv` (S15 Fig D) and `results/q7b_true_origin_by_group.tsv` (S15 Fig E, false-post
    rate in S12 Table, S14 Table row).
 
 ## Outputs read by the figure and table scripts

@@ -2,7 +2,7 @@
 
 Purpose: test for gene flow between *M. guttatus* clades/groups and other species of the complex (Dsuite D/f-branch), find 50-kb windows with excess allele sharing (fdM), test their overlap with sweep windows, and characterize *M. nasutus* ancestry in South *guttatus* (local genealogies, individual f4-ratio, Ancestry_HMM dating, FST and IBD).
 
-Manuscript items: Fig 7, S20 Fig B-D, S21 Fig, S20 Table, S6 Data, S7 Data (Methods "Introgression from *Mimulus nasutus*"; S1 Text Methods S7).
+Manuscript items: Fig 7, S21 Fig B-D, S22 Fig, S20 Table, S6 Data, S7 Data (Methods "Introgression from *Mimulus nasutus*"; S1 Text Methods S7).
 
 Original locations: `CH4/selection_scans/species_level_introgression_20261113/` (folders 01-06) and `CH4/selection_scans/ibd_fst_species_20261204/` (folder 07).
 
@@ -41,7 +41,7 @@ Original locations: `CH4/selection_scans/species_level_introgression_20261113/` 
 14. `python s32_overlap_null_interval.py` -> `results/s32_overlap_null_interval.tsv` (circular-shift null for the overlap count).
 15. `python s26_overlap_window_followup.py` -> `results/s26_overlap_cores.tsv`, `s26_overlap_genes.tsv`, allele frequency by population.
 16. `sbatch s27_overlap_genealogy_array.sbatch` (runs `s17_species_local_genealogy.py <chrom> <core>`): Beagle 5.4 phasing of the region, Relate v1.2.4 (mu 1.5e-8, 4 cM/Mb, haploid N 820,430, seed 20261114), tree at the core SNP -> `work/species_genealogy/<k>.tree.newick`, `.tips.tsv`.
-17. `python s19_window_composites.py [W9_...,W10_...]` -> `work/composites/<window>.{core.json,tracks.tsv,ehh.tsv,map.tsv,groups.tsv}` (S20 Fig B-D).
+17. `python s19_window_composites.py [W9_...,W10_...]` -> `work/composites/<window>.{core.json,tracks.tsv,ehh.tsv,map.tsv,groups.tsv}` (S21 Fig B-D).
 `s30_plot_overlap_three_groups.R` is the original overlap-window plot; it reads `results/s30_overlap_genes_with_symbols.tsv`.
 
 ### 06 nasutus ancestry, geography and dating (`06_nasutus_ancestry_and_dating/`)

@@ -2,7 +2,7 @@
 
 Purpose: simulate polygenic adaptation to a shift in the trait optimum under the fitted two-population fastsimcoal2 histories of North and South, and count hard and soft sweeps in the ancestral and derived groups.
 
-Manuscript items: Fig 5A-C, S16 Fig, S17 Fig (Methods "Polygenic adaptation simulations"; S1 Text Methods S5).
+Manuscript items: Fig 5A-C, S17 Fig, S18 Fig (Methods "Polygenic adaptation simulations"; S1 Text Methods S5).
 
 Original location: `CH4/selection_scans/polygenic_twopop_fsc_20261129/` (`software/`, `design/`).
 

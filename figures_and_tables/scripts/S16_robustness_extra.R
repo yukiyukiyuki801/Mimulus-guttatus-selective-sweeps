@@ -1,4 +1,4 @@
-# S14 Fig, additional robustness tests for Results R4 (redraw from existing tables only).
+# S15 Fig, additional robustness tests for Results R4 (redraw from existing tables only).
 # Current rules: SNP-poor targets removed (keep_primary), sweep = P(H)+P(S) >= 0.9, 3-fold hard/soft rule, hard share = H/(H+S).
 # A C1 confusion-matrix (ACC) corrected vs observed hard share, discoal (primary) and structured SLiM (sensitivity) confusion,
 #   1,000 paired block bootstraps (robustness_current_rules_20261205/results/c1_corrected_current_rules_summary.tsv).
@@ -15,9 +15,9 @@ F <- "/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4"; O <- file.path(F, "paper_fig
 source(file.path(O, "style/ch4_palette.R")); B <- 8
 R1 <- file.path(S, "robustness_current_rules_20261205/results"); R2 <- file.path(S, "current_rule_retabulation_20261207/results")
 R3 <- file.path(S, "population_sweeps_pop55_20261208/results")   # panel C: 55 GEA populations
-gl <- c(north_anc_node672 = "North anc", north_der_node968 = "North der", south_anc_node1145_noSCH = "South anc",
-        south_der_node1194 = "South der", coast_anc_node997 = "Coast anc", coast_der_node1057 = "Coast der")
-gfac <- function(x) factor(x, levels = GROUP_ORDER); xg <- theme(axis.text.x = element_text(angle = 40, hjust = 1))
+gl <- c(north_anc_node672 = "North core", north_der_node968 = "North frontier", south_anc_node1145_noSCH = "South core",
+        south_der_node1194 = "South frontier", coast_anc_node997 = "Coast core", coast_der_node1057 = "Coast frontier")
+gfac <- function(x) factor(to_cf(x), levels = GROUP_ORDER); xg <- theme(axis.text.x = element_text(angle = 40, hjust = 1))
 ysh <- scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1))
 fmtp <- function(p) ifelse(p < 0.001, "p < 0.001", sprintf("p = %.2g", p))
 used <- list()
@@ -25,7 +25,7 @@ used <- list()
 # ---- A: confusion-matrix correction ----
 c1 <- read.delim(file.path(R1, "c1_corrected_current_rules_summary.tsv"))
 a <- do.call(rbind, lapply(c("anc", "der"), function(l) data.frame(clade = c1$clade, src = c1$confusion_source, method = c1$method,
-  lin = l, est = c1[[l]], lo = c1[[paste0(l, "_lo")]], hi = c1[[paste0(l, "_hi")]], p_anc_gt_der = c1$frac_anc_gt_der)))
+  lin = c(anc = "core", der = "frontier")[[l]], est = c1[[l]], lo = c1[[paste0(l, "_lo")]], hi = c1[[paste0(l, "_hi")]], p_anc_gt_der = c1$frac_anc_gt_der)))
 a$g <- gfac(paste(tools::toTitleCase(a$clade), a$lin))
 a$method <- factor(ifelse(a$method == "raw", "observed", "corrected"), levels = c("observed", "corrected"))
 a$src <- factor(ifelse(a$src == "discoal", "confusion: discoal", "confusion: SLiM"), levels = c("confusion: discoal", "confusion: SLiM"))
@@ -57,7 +57,7 @@ pB <- ggplot(c5, aes(cnn, hard_share, shape = sample, colour = gfac(g))) +
 pu <- read.delim(file.path(R3, "population_unit_vs_control_current_rules.tsv"))
 pu <- pu[pu$rule == "P0.9_3fold_filter" & pu$design == "n8" & pu$clade3 %in% c("northern", "southern"), ]
 pu$clade <- factor(ifelse(pu$clade3 == "northern", "North", "South"), levels = c("North", "South"))
-pu$cls <- factor(ifelse(pu$classifier_role == "anc_classifier", "ancestral-group CNN", "derived-group CNN"), levels = c("ancestral-group CNN", "derived-group CNN"))
+pu$cls <- factor(ifelse(pu$classifier_role == "anc_classifier", "core-group CNN", "frontier-group CNN"), levels = c("core-group CNN", "frontier-group CNN"))
 dc <- read.delim(file.path(R3, "population_distance_correlations_current_rules.tsv"))
 dc <- dc[dc$rule == "P0.9_3fold_filter" & dc$design == "n8" & dc$metric == "hard_share" & dc$clade3 %in% c("northern", "southern"), ]
 lc <- read.delim(file.path(R3, "population_lineage_controlled_current_rules.tsv"))
@@ -65,14 +65,14 @@ lc <- lc[lc$rule == "P0.9_3fold_filter" & lc$design == "n8" & lc$metric == "hard
 lab <- merge(dc[, c("clade3", "classifier_role", "n_units", "spearman_rho", "p")],
              lc[, c("clade3", "classifier_role", "slope_per_100km", "p")], by = c("clade3", "classifier_role"), suffixes = c("", "_lin"), all.x = TRUE)
 lab$clade <- factor(ifelse(lab$clade3 == "northern", "North", "South"), levels = c("North", "South"))
-lab$cls <- factor(ifelse(lab$classifier_role == "anc_classifier", "ancestral-group CNN", "derived-group CNN"), levels = levels(pu$cls))
+lab$cls <- factor(ifelse(lab$classifier_role == "anc_classifier", "core-group CNN", "frontier-group CNN"), levels = levels(pu$cls))
 lab$txt <- paste0("rho = ", sprintf("%.2f", lab$spearman_rho), ", ", fmtp(lab$p), "\nlineage model ", fmtp(lab$p_lin))
 lab$txt[lab$clade == "North" & lab$classifier_role == "der_classifier"] <- paste0("rho = ", sprintf("%.2f", lab$spearman_rho[lab$clade == "North" & lab$classifier_role == "der_classifier"]),
   "; 0-3 hard calls\nper unit (uninformative)")
 used$C <- lab
 pC <- ggplot(pu, aes(km_from_core, hard_share, colour = clade)) +
   geom_smooth(method = "lm", formula = y ~ x, se = FALSE, linewidth = 0.4, linetype = "dashed") +
-  geom_point(aes(fill = ifelse(cls == "derived-group CNN", "white", CLADE[as.character(clade)])), shape = 21, size = 1.6, stroke = 0.6) +
+  geom_point(aes(fill = ifelse(cls == "frontier-group CNN", "white", CLADE[as.character(clade)])), shape = 21, size = 1.6, stroke = 0.6) +
   geom_text(data = lab, aes(x = Inf, y = 1, label = txt), hjust = 1.02, vjust = 1, size = B / .pt, colour = "black", lineheight = 0.9) +
   facet_grid(clade ~ cls) + scale_fill_identity() + scale_colour_manual(values = CLADE, guide = "none") +
   scale_y_continuous(limits = c(0, 1.12), breaks = c(0, 0.5, 1)) +
@@ -95,7 +95,7 @@ pD <- ggplot(d, aes(x, y)) + geom_point(aes(colour = g, fill = g, shape = g), si
   facet_wrap(~ v, scales = "free_x", strip.position = "bottom") +
   scale_y_continuous(limits = c(0, 1.12), breaks = c(0, 0.5, 1)) + scale_x_continuous(breaks = function(l) if (max(l) < 1) c(0.04, 0.06) else c(200, 400, 600)) + labs(x = NULL, y = "Hard / (hard + soft)") +
   theme_ch4(B) + theme(strip.placement = "outside", strip.text = element_text(face = "plain"), legend.position = "bottom", panel.spacing.x = unit(1.2, "lines")) +
-  guides(colour = guide_legend(nrow = 2), fill = guide_legend(nrow = 2), shape = guide_legend(nrow = 2))
+  guides(colour = guide_legend(nrow = 3, byrow = FALSE), fill = guide_legend(nrow = 3, byrow = FALSE), shape = guide_legend(nrow = 3, byrow = FALSE))
 
 # ---- E: inversions ----
 iv <- read.delim(file.path(R2, "B12_inversions_hard_share_current_rules.tsv"))
@@ -127,8 +127,8 @@ des <- "AAAAAABBBBBB\nCCCCCCCCCCCC\nDDDDDDEEEFFF"
 p <- pA + pB + pC + pD + pE + pF + plot_layout(design = des, heights = c(1, 1.25, 0.95)) + plot_annotation(tag_levels = "A") &
   theme(plot.tag = element_text(face = "bold", size = 10), strip.text = element_text(size = B),
         axis.text = element_text(size = B), legend.text = element_text(size = B))   # theme_classic defaults these to 0.8 x base (6.4 pt)
-ggsave(file.path(O, "figures/S15_Fig_robustness_extra.png"), p, width = 7.5, height = 8.6, dpi = 300, device = agg_png)
-ggsave(file.path(O, "figures/S15_Fig_robustness_extra.pdf"), p, width = 7.5, height = 8.6, device = cairo_pdf)
+ggsave(file.path(O, "figures/S16_Fig_robustness_extra.png"), p, width = 7.5, height = 8.6, dpi = 300, device = agg_png)
+ggsave(file.path(O, "figures/S16_Fig_robustness_extra.pdf"), p, width = 7.5, height = 8.6, device = cairo_pdf)
 for (k in names(used)) { x <- used[[k]]; x[] <- lapply(x, function(z) if (is.factor(z)) as.character(z) else z)
   write.table(x, file.path(O, paste0("results/S13_panel", k, "_used.tsv")), sep = "\t", quote = FALSE, row.names = FALSE) }
 cat("done\n")

@@ -6,7 +6,7 @@ suppressPackageStartupMessages({library(ggplot2); library(patchwork); library(ra
 F <- "/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4"; O <- file.path(F, "paper_figures_plosbio_20261204"); M <- file.path(F, "population_structure/feems_site_migration_20261210/results")
 source(file.path(O, "style/ch4_palette.R")); source(file.path(O, "software/theme_min8.R")); B <- 8
 nd <- read.delim(file.path(M, "node_local_migration_selected.tsv")); nd$clade <- factor(nd$clade, levels = c("North", "South", "Coast"))
-gn <- read.delim(file.path(M, "group_nodes_selected.tsv")); gn$g <- factor(gn$g, levels = GROUP_ORDER); gn$clade <- factor(gn$clade, levels = c("North", "South", "Coast"))
+gn <- read.delim(file.path(M, "group_nodes_selected.tsv")); gn$g <- factor(to_cf(gn$g), levels = GROUP_ORDER); gn$clade <- factor(gn$clade, levels = c("North", "South", "Coast"))
 lt <- read.delim(file.path(M, "latitude_tests.tsv")); lt <- lt[lt$fit == "selected" & lt$clade != "All", ]
 tt <- read.delim(file.path(M, "group_tests.tsv")); tt <- tt[tt$fit == "selected", ]; tt$clade <- factor(tt$clade, levels = levels(gn$clade))
 stopifnot(nrow(nd) == 149, sum(nd$n_plants) == 662)
@@ -17,7 +17,7 @@ pA <- ggplot(nd, aes(lat, local_migration, colour = clade)) + geom_hline(yinterc
   scale_colour_manual(values = CLADE, name = NULL) + labs(x = "Latitude (°N)", y = "Local migration\nlog10(w / mean w)", subtitle = paste(lt$lab, collapse = "\n")) +
   theme_ch4(B) + small8 + theme(legend.position = "none", plot.subtitle = element_text(size = B))
 tt$lab <- ifelse(tt$p_permutation < 0.001, "perm. p < 0.001", sprintf("perm. p = %.2f", tt$p_permutation))
-gn$lin <- ifelse(grepl("anc", gn$g), "anc", "der")
+gn$lin <- ifelse(grepl("core", gn$g), "core", "frontier")
 pB <- ggplot(gn, aes(lin, local, colour = g)) + geom_hline(yintercept = 0, colour = "grey80", linewidth = 0.3) +
   geom_boxplot(fill = NA, width = 0.6, outlier.shape = NA, linewidth = 0.35) +
   geom_point(aes(shape = g), position = position_jitter(width = 0.12, height = 0, seed = 1), size = 1.2, fill = "white") +

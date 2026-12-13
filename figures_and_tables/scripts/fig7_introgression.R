@@ -18,8 +18,8 @@ small <- small8
 # y breaks kept away from both edges of each stacked track (edges are shared), at most two per track
 inner_breaks <- function(l) { d <- diff(l); b <- pretty(l, 4); b <- b[b >= l[1] + 0.1 * d & b <= l[2] - 0.3 * d]; b[which.min(abs(b - (l[1] + 0.35 * d)))] }  # one labelled break per short track (8 pt)
 x_inner <- function(l) { d <- diff(l); b <- pretty(l, 4); b[b >= l[1] + 0.06 * d & b <= l[2] - 0.06 * d] }
-NAME <- c(gutN = "gutt. North", gutC = "gutt. Coast", gutS = "gutt. South", north_anc = "gutt. North anc", north_der = "gutt. North der",
-          coast_anc = "gutt. Coast anc", coast_der = "gutt. Coast der", south_anc = "gutt. South anc", south_der = "gutt. South der",
+NAME <- c(gutN = "gutt. North", gutC = "gutt. Coast", gutS = "gutt. South", north_anc = "gutt. North core", north_der = "gutt. North frontier",
+          coast_anc = "gutt. Coast core", coast_der = "gutt. Coast frontier", south_anc = "gutt. South core", south_der = "gutt. South frontier",
           nasutus = "M. nasutus", laciniatus = "M. laciniatus", glaucescens = "M. glaucescens", corallinus = "M. corallinus",
           southern_decorus = "M. decorus (S)", northern_decorus = "M. decorus (N)", tilingii = "M. tilingii", caespitosa = "M. caespitosa", minor = "M. minor")
 ncol_of <- function(k) ifelse(grepl("^gutN$|^north_", k), CLADE[["North"]], ifelse(grepl("^gutC$|^coast_", k), CLADE[["Coast"]], ifelse(grepl("^gutS$|^south_", k), CLADE[["South"]], "black")))
@@ -80,26 +80,26 @@ pB <- ggplot() + geom_tile(data = up, aes(x, y, fill = fst), colour = "white", l
 
 # ---- C: introgression x selection overlap with null interval ----
 nl <- read.delim(file.path(I, "results/s32_overlap_null_interval.tsv")); gn <- read.delim(file.path(I, "results/s30_overlap_genes_with_symbols.tsv"))
-nl$g <- factor(ifelse(grepl("der", nl$group), "South der", "South anc"), levels = c("South anc", "South der"))
+nl$g <- factor(ifelse(grepl("der", nl$group), "South frontier", "South core"), levels = c("South core", "South frontier"))
 nl$genes <- sapply(nl$group, function(x) sum(grepl(x, gn$groups)))
 pC <- ggplot(nl, aes(g)) + geom_col(aes(y = overlap, fill = g), width = 0.6, colour = "grey30", linewidth = 0.25) +
   geom_errorbar(aes(ymin = null_mean, ymax = null_mean), width = 0.6, linetype = "dashed", linewidth = 0.5) +
   geom_text(aes(y = pmax(overlap, null_mean) + 0.5, label = sprintf("p = %.2f\n%d\ngenes", p, genes)), size = TXT, lineheight = 0.9, vjust = 0) +
-  scale_fill_manual(values = GROUP, guide = "none") + scale_x_discrete(labels = c("South\nanc", "South\nder")) +
+  scale_fill_manual(values = GROUP, guide = "none") + scale_x_discrete(labels = c("South\ncore", "South\nfrontier")) +
   scale_y_continuous(limits = c(0, 14.5), expand = c(0, 0), breaks = seq(0, 10, 5)) + labs(x = NULL, y = "Introgressed\nsweep windows\n(dashed = expected)") + theme_ch4(B) + small
 
 # ---- D: local genealogies ----
 C26 <- read.delim(file.path(I, "results/s26_overlap_cores.tsv"))
 sel <- data.frame(k = c("Chr_08_17334392", "Chr_09_21062494", "Chr_09_21919171"), lab = c("IBR5-like, HAC1-like", "TPD1-like", "4CL2-like"),
                   comp = c("W9_nasutus_South_IBR5_HAC1", "W7_nasutus_South_der", "W10_nasutus_South_4CL2"))
-keep <- c("South der", "South anc", "nasutus"); klab <- c("gutt. South der", "gutt. South anc", "M. nasutus")
+keep <- c("South frontier", "South core", "nasutus"); klab <- c("gutt. South frontier", "gutt. South core", "M. nasutus")
 NAS_COL <- "#5E3C99"   # 8 Dec 2026 (user): purple, distinct from the South anc red (palette nasutus #AA3377 was too similar)
-tcol <- c(GROUP[c("South der", "South anc")], nasutus = NAS_COL); acol <- c("nasutus-like" = "black", other = "grey85")
+tcol <- c(GROUP[c("South frontier", "South core")], nasutus = NAS_COL); acol <- c("nasutus-like" = "black", other = "grey85")
 gpan <- lapply(seq_len(nrow(sel)), function(r) { k <- sel$k[r]; cr <- C26[paste0(C26$chrom, "_", C26$core_pos1) == k, ]
   tr <- read.tree(text = readLines(file.path(I, "work/species_genealogy", paste0(k, ".tree.newick")))[1])
   tp <- read.delim(file.path(I, "work/species_genealogy", paste0(k, ".tips.tsv"))); tp$label <- as.character(tp$tip)
   if (mean(tp$core_derived[tp$taxon == "nasutus"]) < .5) tp$core_derived <- 1 - tp$core_derived
-  tp <- tp[tp$taxon %in% keep, ]; tr <- keep.tip(tr, intersect(tr$tip.label, tp$label))
+  tp$taxon <- to_cf(tp$taxon); tp <- tp[tp$taxon %in% keep, ]; tr <- keep.tip(tr, intersect(tr$tip.label, tp$label))
   tp$group <- factor(tp$taxon, levels = keep); tp$allele <- factor(ifelse(tp$core_derived == 1, "nasutus-like", "other"), levels = names(acol))
   pt <- ggtree(tr, branch.length = "none", linewidth = .12) %<+% tp[, c("label", "group", "allele")] +
     geom_tile(data = td_filter(isTip), aes(x = x + 2, fill = group), width = 2.5, height = 1) +
@@ -107,8 +107,8 @@ gpan <- lapply(seq_len(nrow(sel)), function(r) { k <- sel$k[r]; cr <- C26[paste0
     scale_fill_manual(values = c(tcol, acol), breaks = c(keep, names(acol)), labels = c(klab, "nasutus-like allele", "other allele"), name = NULL, drop = FALSE) +
     labs(title = sprintf("%s\n%s:%.2f Mb", sel$lab[r], cr$chrom, cr$start0 / 1e6)) +
     theme(plot.title = element_text(size = B, face = "bold.italic", hjust = 0, margin = margin(b = 3, l = 22)), legend.text = element_text(size = B, family = "Helvetica"), legend.key.size = unit(0.25, "cm"))
-  fq <- c(`South der` = cr$f_South_der, `South anc` = cr$f_South_anc, nasutus = cr$f_nasutus)
-  plab <- c("South der", "South anc", "nasutus")
+  fq <- c(`South frontier` = cr$f_South_der, `South core` = cr$f_South_anc, nasutus = cr$f_nasutus)
+  plab <- c("South frontier", "South core", "nasutus")
   pd <- do.call(rbind, lapply(keep, function(x) data.frame(group = factor(plab[match(x, keep)], levels = plab), allele = factor(names(acol), levels = names(acol)), v = c(fq[x], 1 - fq[x]))))
   pp <- ggplot(pd, aes(x = 1, y = v, fill = allele)) + geom_col(width = 1, colour = "white", linewidth = .15) + coord_polar(theta = "y", clip = "off") +
     facet_wrap(~ group, ncol = 1, strip.position = "left") + scale_fill_manual(values = acol, guide = "none") +
@@ -120,21 +120,21 @@ pD <- wrap_plots(gpan, nrow = 1) + plot_layout(guides = "collect") & theme(legen
 # ---- E: compact locus panels for the three windows (style of the gene figure) ----
 ann <- read.delim(file.path(F, "selection_scans/sweep_gene_functional_annotation_20261111/results/genome_gene_annotations.tsv"))
 sym <- read.delim(file.path(I, "results/s30_overlap_genes_with_symbols.tsv"), na.strings = c("", "NA"))
-TL <- c(f_dM = "fdM", dxy = "dxy to M. nasutus", diploshic = "P(H)+P(S)", FST_anc_der = "FST anc-der", pi = "pi", TajimaD = "Tajima's D")
-gmap <- c(south_anc_node1145_noSCH = "South anc", south_der_node1194 = "South der")
-scol <- c(GROUP[c("South anc", "South der")], "South vs nasutus" = NAS_COL, "Coast vs nasutus" = "grey60")
+TL <- c(f_dM = "fdM", dxy = "dxy to M. nasutus", diploshic = "P(H)+P(S)", FST_anc_der = "FST core-frontier", pi = "pi", TajimaD = "Tajima's D")
+gmap <- c(south_anc_node1145_noSCH = "South core", south_der_node1194 = "South frontier")
+scol <- c(GROUP[c("South core", "South frontier")], "South vs nasutus" = NAS_COL, "Coast vs nasutus" = "grey60")
 locus_intro <- function(r) {
   js <- jsonlite::fromJSON(file.path(I, "work/composites", paste0(sel$comp[r], ".core.json"))); s0 <- js$start0; ch <- js$chrom
   tk <- read.delim(file.path(I, "work/composites", paste0(sel$comp[r], ".tracks.tsv")))
   tk$series <- ifelse(tk$group %in% names(gmap), gmap[tk$group], NA)
   tk$series[tk$track == "dxy_P2P3"] <- "South vs nasutus"; tk$series[tk$track == "dxy_P1P3"] <- "Coast vs nasutus"
-  tk$series[tk$track %in% c("f_dM", "FST_anc_der")] <- "South der"; tk$track[tk$track %in% c("dxy_P2P3", "dxy_P1P3")] <- "dxy"
+  tk$series[tk$track %in% c("f_dM", "FST_anc_der")] <- "South frontier"; tk$track[tk$track %in% c("dxy_P2P3", "dxy_P1P3")] <- "dxy"
   tk <- tk[tk$track %in% names(TL), ]; tk <- tk[!duplicated(tk[, c("track", "series", "start0")]), ]
   tk$stat <- factor(TL[tk$track], levels = TL); tk$mid <- (tk$start0 + tk$end0) / 2; tk <- tk[order(tk$series, tk$mid), ]
   lab <- data.frame(stat = factor(TL, levels = TL), x = (s0 - 245000) / 1e6)
   ptk <- ggplot(tk, aes(mid / 1e6, value)) + annotate("rect", xmin = s0 / 1e6, xmax = (s0 + 50000) / 1e6, ymin = -Inf, ymax = Inf, fill = "grey88") +
     geom_line(aes(colour = series, group = series), linewidth = 0.45) +
-    facet_wrap(~ stat, ncol = 1, scales = "free_y") + scale_colour_manual(values = scol, breaks = names(scol), labels = c("gutt. South anc", "gutt. South der", "South vs M. nasutus", "Coast vs M. nasutus"), guide = guide_legend(nrow = 1), name = NULL) +
+    facet_wrap(~ stat, ncol = 1, scales = "free_y") + scale_colour_manual(values = scol, breaks = names(scol), labels = c("gutt. South core", "gutt. South frontier", "South vs M. nasutus", "Coast vs M. nasutus"), guide = guide_legend(nrow = 1), name = NULL) +
     scale_x_continuous(limits = c(s0 - 250000, s0 + 300000) / 1e6, expand = c(0, 0), breaks = x_inner) + scale_y_continuous(breaks = inner_breaks, expand = expansion(c(0.12, 0.15))) +
     labs(x = paste0(ch, " (Mb)"), y = NULL) + theme_ch4(B) + small +
     theme(strip.text = element_text(size = B, face = "bold", hjust = 0, margin = margin(1, 0, 1, 2)), strip.background = element_blank(), panel.spacing = unit(0.1, "lines"), panel.border = element_rect(colour = "grey85", fill = NA, linewidth = 0.25),

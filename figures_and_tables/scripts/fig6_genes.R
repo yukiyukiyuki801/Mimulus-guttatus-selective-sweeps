@@ -25,17 +25,17 @@ A <- loc("SLD1-like desaturase") + plot_layout(widths = c(2.4, 1))
 Bp <- loc("4CL2-like") + plot_layout(widths = c(2.4, 1))
 # C: featured alleles in all six groups
 s <- read.delim(file.path(C, "results/shared_genes_six_groups.tsv"), check.names = FALSE)
-fg <- data.frame(gene = c("Migut.02G169200", "Migut.04G114600"), lab = c("SLD1-like (North der allele)", "4CL2-like (South der allele)"))
+fg <- data.frame(gene = c("Migut.02G169200", "Migut.04G114600"), lab = c("SLD1-like (North frontier allele)", "4CL2-like (South frontier allele)"))
 fq <- do.call(rbind, lapply(seq_len(nrow(fg)), function(k) { r <- s[s$gene_id == fg$gene[k], ]
-  data.frame(gene = fg$lab[k], group = factor(GROUP_ORDER, levels = GROUP_ORDER), freq = as.numeric(unlist(r[paste0("freq_", GROUP_ORDER)]))) }))
+  data.frame(gene = fg$lab[k], group = factor(GROUP_ORDER, levels = GROUP_ORDER), freq = as.numeric(unlist(r[paste0("freq_", GROUP_OLD)]))) }))
 fq$gene <- factor(fq$gene, levels = fg$lab)
 pC <- ggplot(fq, aes(group, freq, fill = group, colour = group)) + geom_col(width = 0.65, linewidth = 0.5) +
   geom_text(aes(label = sprintf("%.2f", freq)), vjust = -0.35, size = TXT, colour = "grey20") + facet_wrap(~ gene, ncol = 1) +
-  scale_fill_manual(values = setNames(ifelse(grepl("der", GROUP_ORDER), "white", GROUP), GROUP_ORDER), guide = "none") + scale_colour_manual(values = GROUP, guide = "none") +
+  scale_fill_manual(values = setNames(ifelse(grepl("frontier", GROUP_ORDER), "white", GROUP), GROUP_ORDER), guide = "none") + scale_colour_manual(values = GROUP, guide = "none") +
   scale_y_continuous(limits = c(0, 1.15), breaks = c(0, 0.5, 1)) + labs(x = NULL, y = "Allele frequency") + theme_ch4(B) + small +
   theme(axis.text.x = element_text(angle = 35, hjust = 1), strip.text = element_text(size = B, face = "bold"))
 pD <- lollipop + small + theme(legend.box = "vertical", legend.margin = margin(0, 0, 0, 0))
-pE <- fmap(c("North der", "South der"), "derived") + small
+pE <- fmap(c("North frontier", "South frontier"), "frontier") + small
 # Order follows the results: genome-wide function of sweep genes (A, B), the two featured alleles (C), then the two loci (D, E).
 W <- function(p) wrap_elements(full = p)
 fig <- (W(pE) / ((W(pD) | W(pC)) + plot_layout(widths = c(2.1, 1))) / (W(A) | W(Bp))) +

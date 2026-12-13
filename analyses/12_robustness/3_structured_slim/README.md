@@ -2,7 +2,7 @@
 
 Purpose: simulate neutral, hard-sweep and soft-sweep histories under locally structured, partially selfing models fitted to each focal group, and score them with that group's frozen diPloSHIC classifier.
 
-Manuscript items: Fig 4C, S10 Fig (structured panel through `H7`, folder `08_diploshic`), S15 Fig A sensitivity, S14 Table.
+Manuscript items: Fig 4C, S11 Fig (structured panel through `H7`, folder `08_diploshic`), S16 Fig A sensitivity, S14 Table.
 
 ## Model
 

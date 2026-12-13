@@ -51,7 +51,7 @@ d <- rbind(
    "2.46-2.97 Mb callable 4-fold sites per focal group; 2.96-2.99 Mb per clade", "Whole chromosomes",
    "SMC++ 1.15.4 (-w 10, 10 knots, penalty 4/5/6 chosen by held-out chromosomes; mu 1.5e-8, 1 year/generation)",
    "47_smcpp_matched_fourfold_demography.md; smcpp_runs/smcpp_hierarchical_subsampled_20261117/README.md"),
- r("fastsimcoal2 split times (three ancestral/derived pairs)", "Pairs: North 18+28, Coast 23+17, South 23+22 diploids", "Explicit callable 4-fold sites (variant and invariant)",
+ r("fastsimcoal2 split times (three core/frontier pairs)", "Pairs: North 18+28, Coast 23+17, South 23+22 diploids", "Explicit callable 4-fold sites (variant and invariant)",
    "SNP QUAL >= 30; genotype DP >= 3", ">= 20 called chromosomes per group; < 20% joint missing", "None (folded 20 x 20 joint SFS)", "None (1-Mb block bootstrap)",
    "Partial diploids set to missing; absent positions never filled as invariant",
    "North 2,985,090; Coast 2,980,204; South 2,973,405 sites", "1-Mb blocks (205 fit / 52 held out; Coast 204 / 52)", "fsc27093 (fastsimcoal2), mu 1.5e-8",
@@ -67,11 +67,11 @@ d <- rbind(
    "None", "SNPable + failed-variant mask; target >= 30% callable", "2.29-4.16 M SNPs with native iHSL scores per group", "Per SNP; WZA over diPloSHIC 50-kb targets",
    "HaploSweep e3f492d (calc: -maf 0.05, -cutoff 0.05, -e 250000, -gap-scale 20000, -max-gap 200000; norm -bin 0.01)",
    "haplosweep_complete_sweeps_20261122/README.md; haplosweep_empirical_typing_20261126/README.md; SNP counts: haplosweep_complete_sweeps_20261122/runs/paper_snp_000[1-6]/completion.json (native_rows)"),
- r("Haplotype phasing", "131 six-group samples phased together; separately each ancestral/derived pair for Relate/CLUES2", "SNPs (SNPable-filtered tier)", "Inherited from source VCF",
+ r("Haplotype phasing", "131 six-group samples phased together; separately each core/frontier pair for Relate/CLUES2", "SNPs (SNPable-filtered tier)", "Inherited from source VCF",
    "Missing genotypes imputed (impute = true); original called genotypes preserved", "None", "None", "SNPable + failed-variant mask",
    "131-sample phase: 44,034,202 variant markers (14 chromosomes); pair phases: as Relate row", "Whole chromosomes",
    "Beagle 5.4 (131-sample phase: 1 cM/Mb map; pair phases: 4 cM/Mb)", "05_selection_detection.md; AGENTS.md (Relate extension); marker count: selection_scans/h12_results_collected/h12_h2h1_100kb/snpable_masked/phased/by_chr/*.beagle_phased.log (Study markers)"),
- r("Relate allele ages", "Ancestral/derived pairs (North 46, Coast 40, South 45 diploids)", "Unique biallelic SNVs polarized with Porch", "Inherited from source VCF",
+ r("Relate allele ages", "Core/frontier pairs (North 46, Coast 40, South 45 diploids)", "Unique biallelic SNVs polarized with Porch", "Inherited from source VCF",
    ">= 50% called diploids in each group", "None", "None", "SNPable + failed-variant mask; Porch callable bases",
    "Whole genome, polarized SNPs: North 6,995,315; Coast 5,557,654; South 8,436,395 (73.9-74.3 Mb callable)", "Whole chromosomes", "Relate v1.2.4 (mu 1.5e-8, 4 cM/Mb, 1 year/generation; 10 coalescence iterations)",
    "23_relate_tmrca_sweep_windows.md; AGENTS.md; counts: relate_north_current_windows_20261107/inputs/Chr_*/completion.json and relate_coast_south_extension_20261110/{coast,south}/inputs/Chr_*/completion.json"),
@@ -93,7 +93,7 @@ stopifnot(nrow(d) == 18, !anyDuplicated(d$Analysis))
 fill <- function(a, v) { i <- which(d$Analysis == a); stopifnot(length(i) == 1); if (is.na(d$`Sites or SNPs`[i]) || d$`Sites or SNPs`[i] == "") d$`Sites or SNPs`[i] <<- v }
 fill("Diversity, FST, dxy, PBS (25-kb windows)", "9,953 of 13,554 full 25-kb windows pass (135.0 Mb callable); same windows in all six groups")
 fill("diPloSHIC sweep classification", "4,693 50-kb targets eligible in all six groups; per-group targets after the SNP filter in the sweep-count table")
-cl <- read.delim(file.path(TD, "data/D_clues2_markers.tsv"), check.names = FALSE)
+cl <- read.delim(file.path(TD, "data/S3_Data_clues2_markers.tsv"), check.names = FALSE)
 fill("CLUES2 selection coefficients", sprintf("%d high-confidence sweep windows; %d with an eligible iSAFE marker", nrow(cl), sum(!is.na(cl$`Marker position (bp)`))))
 write_tab(d, "T_filters", "<NUM> Table. Samples, site sets and filters used in each analysis.", c(
   "One row per analysis family. Blank = no recorded value found in the analysis records (not zero).",

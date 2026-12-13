@@ -10,11 +10,11 @@ suppressPackageStartupMessages({library(ggplot2); library(patchwork); library(ra
 F <- "/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4"; O <- file.path(F, "paper_figures_plosbio_20261204")
 TS <- file.path(F, "population_structure/tess3_k3_fastmixture_comparison_20261108"); FE <- file.path(F, "population_structure/feems_662_cv_20261208/results")   # 10 Dec 2026: 662 plants, CV-selected lambda 100 / lambda_q 1e4 (was 667, fixed lambda 20)
 source(file.path(O, "style/ch4_palette.R")); source(file.path(O, "software/theme_min8.R"))   # >= 8 pt text (8 Dec 2026)
-GROUP[c("North anc", "South anc", "Coast anc")] <- c("#2C7FD6", "#E3342A", "#1E9E48")   # Fig 1 only: brighter ancestral-group colours (user: default anc too dark)
+GROUP[c("North core", "South core", "Coast core")] <- c("#2C7FD6", "#E3342A", "#1E9E48")   # Fig 1 only: brighter ancestral-group colours (user: default anc too dark)
 B <- 8
 small <- small8
-gl <- c(north_anc_node672 = "North anc", north_der_node968 = "North der", south_anc_node1145_noSCH = "South anc",
-        south_der_node1194 = "South der", coast_anc_node997 = "Coast anc", coast_der_node1057 = "Coast der")
+gl <- c(north_anc_node672 = "North core", north_der_node968 = "North frontier", south_anc_node1145_noSCH = "South core",
+        south_der_node1194 = "South frontier", coast_anc_node997 = "Coast core", coast_der_node1057 = "Coast frontier")
 ind <- read.delim(file.path(TS, "results/TESS3_K3_individual_ancestry_aligned.tsv"))
 ind$clade <- c(northern = "North", southern = "South", coastal = "Coast")[ind$iqtree_three_clade]
 pm <- read.delim(file.path(F, "selection_scans/six_focal_groups/samples/final_six_focal_groups.popmap.tsv"), header = FALSE, col.names = c("BAM", "group"))
@@ -74,7 +74,7 @@ pc$g <- gl[pm$group[match(pc$IID, pm$BAM)]]
 LC <- setNames(sapply(CLADE, function(cc) grDevices::adjustcolor(cc, alpha.f = 0.35)), names(CLADE))
 pC <- ggplot(pc, aes(PC1, PC2)) + geom_point(data = pc[is.na(pc$g), ], aes(colour = clade), size = 0.7) + scale_colour_manual(values = LC, name = NULL) + guides(colour = guide_legend(override.aes = list(size = 1.5, alpha = 1))) +
   ggnewscale::new_scale_colour() + geom_point(data = pc[!is.na(pc$g), ], aes(fill = g, shape = sub(".* ", "", g)), size = 1.4, stroke = 0.3, colour = "black", alpha = 0.95) +
-  scale_fill_manual(values = GROUP, guide = "none") + scale_shape_manual(values = c(anc = 21, der = 24), labels = c(anc = "focal anc", der = "focal der"), name = NULL) +
+  scale_fill_manual(values = GROUP, guide = "none") + scale_shape_manual(values = c(anc = 21, der = 24), labels = c(anc = "focal core", der = "focal frontier"), name = NULL) +
   guides(shape = guide_legend(override.aes = list(colour = "grey20", fill = "grey60", alpha = 1))) +
   labs(x = sprintf("PC1 (%.1f%%)", ve[1]), y = sprintf("PC2 (%.1f%%)", ve[2])) + theme_ch4(B) + small +
   theme(legend.position = "inside", legend.position.inside = c(0.01, 0.99), legend.justification = c(0, 1), legend.box = "horizontal",
@@ -125,7 +125,7 @@ pE <- (hmap("n_lineages", "Lineage\nrichness", "viridis") | hmap("mean_relative_
 #      software/pop_he_pseudohaploid_pop55.py), the 55 GEA populations (>= 4 plants), all cross types; core = centroid of the clade's ancestral focal group. ----
 hp <- read.delim(file.path(O, "results/population_He_pseudohaploid_pop55.tsv"))
 hp$clade <- factor(c(northern = "North", southern = "South", coastal = "Coast")[hp$clade], levels = c("North", "Coast", "South"))
-core <- aggregate(cbind(Long, Lat) ~ clade, data = transform(ind[!is.na(ind$g) & grepl("anc", ind$g), ], clade = sub(" .*", "", g)), FUN = mean)
+core <- aggregate(cbind(Long, Lat) ~ clade, data = transform(ind[!is.na(ind$g) & grepl("core", ind$g), ], clade = sub(" .*", "", g)), FUN = mean)
 hav <- function(lo1, la1, lo2, la2) { r <- pi / 180; 6371 * 2 * asin(sqrt(sin((la2 - la1) * r / 2)^2 + cos(la1 * r) * cos(la2 * r) * sin((lo2 - lo1) * r / 2)^2)) }
 hp$km <- hav(hp$Long, hp$Lat, core$Long[match(hp$clade, core$clade)], core$Lat[match(hp$clade, core$clade)])
 rs <- do.call(rbind, lapply(levels(hp$clade), function(c) { x <- hp[hp$clade == c, ]; ct <- suppressWarnings(cor.test(x$km, x$He, method = "spearman"))
@@ -138,7 +138,7 @@ pF <- ggplot(hp, aes(km, He, colour = clade)) + geom_point(size = 0.9, alpha = 0
   facet_wrap(~ clade, nrow = 1, scales = "free_x") + scale_y_continuous(expand = expansion(mult = c(0.05, 0.35))) +
   scale_x_continuous(breaks = function(l) if (max(l) > 2000) seq(0, 3000, 1500) else pretty(l, n = 3)) +
   scale_colour_manual(values = CLADE, guide = "none") + scale_fill_manual(values = CLADE, guide = "none") +
-  labs(x = "Distance from the clade's ancestral (core) group (km)", y = "He (one allele per plant)") + theme_ch4(B) + small
+  labs(x = "Distance from the estimated clade origin (km)", y = "He (one allele per plant)") + theme_ch4(B) + small
 
 if (!exists("NO_SAVE")) {
 W <- function(p) wrap_elements(full = p)

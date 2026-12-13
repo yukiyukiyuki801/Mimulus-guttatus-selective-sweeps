@@ -8,16 +8,16 @@
 #   selfed G2+ lines is Fig 2F.
 # De-duplicated 7 Dec 2026: the no-G2+ facet of D removed (= Fig 2F) and former panel E (diPloSHIC hard / soft calls and hard share
 #   with all plants vs without G2+ lines vs random draws, North anc / South anc / South der) removed (same three groups in Fig 4E).
-#   Old versions: figures/archive_20261207/S7_Fig_selfing_sensitivity_before_dedup.*.
+#   Old versions: figures/archive_20261207/S8_Fig_selfing_sensitivity_before_dedup.*.
 #   Second pass 7 Dec 2026: per-individual heterozygosity panel (old B) removed (same data as Fig 2E); C, D re-lettered B, C.
-#   Previous version: archive_20261207/S7_Fig_selfing_sensitivity_before_dedup2.*.
+#   Previous version: archive_20261207/S8_Fig_selfing_sensitivity_before_dedup2.*.
 suppressPackageStartupMessages({library(ggplot2); library(patchwork); library(ragg)})
 F <- "/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4"; O <- file.path(F, "paper_figures_plosbio_20261204"); S <- file.path(F, "selection_scans")
 source(file.path(O, "style/ch4_palette.R")); source(file.path(O, "software/theme_min8.R")); B <- 8
 R <- file.path(S, "selfing_sensitivity_diversity_roh_20261204/results")
-gl <- c(north_anc_node672 = "North anc", north_der_node968 = "North der", south_anc_node1145_noSCH = "South anc",
-        south_der_node1194 = "South der", coast_anc_node997 = "Coast anc", coast_der_node1057 = "Coast der")
-gfac <- function(x) factor(x, levels = GROUP_ORDER)
+gl <- c(north_anc_node672 = "North core", north_der_node968 = "North frontier", south_anc_node1145_noSCH = "South core",
+        south_der_node1194 = "South frontier", coast_anc_node997 = "Coast core", coast_der_node1057 = "Coast frontier")
+gfac <- function(x) factor(to_cf(x), levels = GROUP_ORDER)
 xg <- theme(axis.text.x = element_text(angle = 40, hjust = 1))
 setl <- c(NO_G2PLUS = "Without G2+ lines", OUTCROSSED_ONLY = "Outcrossed / field only")
 
@@ -62,6 +62,6 @@ pC <- ggplot(ro, aes(g, mb_per_sample, fill = length_bin)) + geom_col(width = 0.
 
 p <- (pA + labs(tag = "A")) / ((pB + labs(tag = "B")) | (pC + labs(tag = "C"))) +
   plot_layout(heights = c(1, 1.1)) & theme(plot.tag = element_text(face = "bold", size = 10))
-ggsave(file.path(O, "figures/S8_Fig_selfing_sensitivity.png"), p, width = 7.5, height = 8.75, dpi = 300, device = agg_png, bg = "white")
-ggsave(file.path(O, "figures/S8_Fig_selfing_sensitivity.pdf"), p, width = 7.5, height = 8.75, device = grDevices::cairo_pdf)
+ggsave(file.path(O, "figures/S9_Fig_selfing_sensitivity.png"), p, width = 7.5, height = 8.75, dpi = 300, device = agg_png, bg = "white")
+ggsave(file.path(O, "figures/S9_Fig_selfing_sensitivity.pdf"), p, width = 7.5, height = 8.75, device = grDevices::cairo_pdf)
 cat("done\n")

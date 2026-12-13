@@ -17,5 +17,5 @@ t1 <- do.call(rbind, lapply(names(GL), function(g) { z <- d[d$group == g, ]; n <
 write_tab(t1, "T_six_groups", "<NUM> Table. The six focal groups.",
   c("Plants: diploid individuals sequenced (two haplotypes each). Sites: sampling locations (PopCode).",
     "Field: wild-collected plant; Outcrossed: lab cross between plants; G1: first-generation lab selfed; G2+: two or more generations of lab selfing (including old inbred lines).",
-    "Tree node: node of the 662-sample IQ-TREE that defines the group (S2 Fig); South ancestral excludes the SCH site."))
+    "Tree node: node of the 662-sample IQ-TREE that defines the group (S2 Fig); South core excludes the SCH site."))
 print(t1)

@@ -1,10 +1,10 @@
-# S11 Fig (was S9 before 7 Dec renumbering), allele age and selection strength in current sweep windows.
+# S12 Fig (was S9 before 7 Dec renumbering), allele age and selection strength in current sweep windows.
 # Current windows: keep_primary, P(H)+P(S) >= 0.9, 3-fold type. Markers: native top-1 iSAFE, dated derived allele = focal-enriched
 # allele, unique mutations once per group (selection_scans/q2_clues2_current_windows_20261205/results).
 # A Relate median age and 95% interval of each marker, ranked, against the pair's FSC split point (dashed) and bootstrap 95% CI (band).
 # B interval rule vs the FSC split CI: pre / post / ambiguous fractions; black tick = false-post rate (post calls expected if every
 #   allele were pre-split, from Q7b simulations).
-# C CLUES2 two-epoch recent s (0-20,000 generations) per fitted marker; bar = median.
+# C CLUES2 two-epoch s per fitted marker, recent (0-20,000) and older (20,000-50,000 generations); bar = median.
 # D Q7b simulations (relate_age_recovery_presplit_20261123/results/q7b_runs.tsv): Relate median age vs true age of the selected
 #   SNP, real-data settings; E calls by true origin per focal group (q7b_true_origin_by_group.tsv).
 # F (added 7 Dec 2026) CLUES2 posterior-mean derived-allele frequency through time (AIC-selected fit per marker; existing trajectory
@@ -17,7 +17,7 @@ F <- "/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4"; O <- file.path(F, "paper_fig
 source(file.path(O, "style/ch4_palette.R")); B <- 8
 D <- file.path(S, "q2_clues2_current_windows_20261205/results")
 cl <- c(north = "North", south = "South", coast = "Coast"); xg <- theme(axis.text.x = element_text(angle = 40, hjust = 1))
-gfac <- function(x) factor(x, levels = GROUP_ORDER)
+gfac <- function(x) factor(to_cf(x), levels = GROUP_ORDER)
 theme_ch4_base <- theme_ch4; theme_ch4 <- function(base = 9) theme_ch4_base(base) + theme(axis.text = element_text(size = base), legend.text = element_text(size = base), strip.text = element_text(size = base, face = "bold"))
 CALL <- c(pre = "#4D4D4D", ambiguous = "#D9D9D9", post = "#E6AB02")
 ylog <- scale_y_log10(breaks = 10^(3:7), labels = c("1k", "10k", "100k", "1M", "10M"))
@@ -45,7 +45,7 @@ pA <- ggplot(m, aes(rk, age_median)) +
 # ---- B ----
 S2 <- read.delim(file.path(D, "Q2_current_windows_summary.tsv"))
 S2 <- S2[S2$support_cutoff == 0.9 & S2$type == "all" & S2$recipe == "native_default_top1_iSAFE", ]
-fp <- do.call(rbind, lapply(c("anc", "der"), function(l) data.frame(g = paste(cl[S2$pair], l), fp = S2[[paste0(l, "_false_post_rate")]])))
+fp <- do.call(rbind, lapply(c("anc", "der"), function(l) data.frame(g = paste(cl[S2$pair], c(anc = "core", der = "frontier")[[l]]), fp = S2[[paste0(l, "_false_post_rate")]])))
 fp$g <- gfac(fp$g)
 cb <- as.data.frame(prop.table(table(m$g, m$interval_assignment), 1)); names(cb) <- c("g", "call", "f")
 cb$g <- gfac(cb$g); cb$call <- factor(cb$call, levels = c("pre", "ambiguous", "post"))
@@ -57,10 +57,15 @@ pB <- ggplot(cb, aes(g, f, fill = call)) + geom_col(width = 0.7, colour = "grey4
 # ---- C ----
 M <- read.delim(file.path(D, "CLUES2_current_windows_markers.tsv")); M <- M[M$estimable %in% c(TRUE, "True"), ]
 M$g <- gfac(paste(cl[M$pair], M$target))
-pC <- ggplot(M, aes(g, s_recent, colour = g)) + geom_hline(yintercept = 0, colour = "grey70", linewidth = 0.3) +
-  geom_point(position = position_jitter(width = 0.2, seed = 1), size = 0.6, alpha = 0.6) +
-  stat_summary(fun = median, geom = "crossbar", width = 0.6, colour = "black", linewidth = 0.3) +
-  scale_colour_manual(values = GROUP, guide = "none") + labs(x = NULL, y = "CLUES2 s\n(0-20,000 generations)") + theme_ch4(B) + xg +
+# C now shows both epochs of the two-epoch model (author question, 11 Dec 2026): recent = 0-20,000, older = 20,000-50,000 generations ago
+ML <- rbind(data.frame(g = M$g, ep = "0-20,000", s = M$s_recent), data.frame(g = M$g, ep = "20,000-50,000", s = M$s_older))
+ML$ep <- factor(ML$ep, levels = c("20,000-50,000", "0-20,000"))
+pC <- ggplot(ML, aes(g, s, colour = g, shape = ep, group = ep)) + geom_hline(yintercept = 0, colour = "grey70", linewidth = 0.3) +
+  geom_point(position = position_jitterdodge(jitter.width = 0.12, dodge.width = 0.75, seed = 1), size = 0.5, alpha = 0.55) +
+  stat_summary(fun = median, geom = "crossbar", width = 0.35, colour = "black", linewidth = 0.3, position = position_dodge(width = 0.75)) +
+  scale_shape_manual(values = c("20,000-50,000" = 1, "0-20,000" = 16), name = "Generations ago") +
+  scale_colour_manual(values = GROUP, guide = "none") + labs(x = NULL, y = "CLUES2 s\n(two-epoch model)") + theme_ch4(B) + xg +
+  theme(legend.position = "top", legend.margin = margin(0, 0, 0, 0)) + guides(shape = guide_legend(override.aes = list(size = 1.5, alpha = 1))) +
   coord_cartesian(ylim = c(-0.01, 0.03))
 
 # ---- D ----
@@ -113,6 +118,6 @@ top <- pA + labs(tag = "A")
 mid <- ((pB + labs(tag = "B")) | (pC + labs(tag = "C"))) + plot_layout(widths = c(1, 1.1))
 bot <- ((pD + labs(tag = "D")) | (pE + labs(tag = "E"))) + plot_layout(widths = c(0.8, 1.3))
 p <- top / mid / bot / (pF + labs(tag = "F")) + plot_layout(heights = c(1.35, 0.95, 0.95, 0.85)) & theme(plot.tag = element_text(face = "bold", size = 11))
-OUTD <- Sys.getenv("OUTD", file.path(O, "figures")); ggsave(file.path(OUTD, "S14_Fig_allele_age.png"), p, width = 7.5, height = 8.75, dpi = 300, device = agg_png, bg = "white")
-ggsave(file.path(OUTD, "S14_Fig_allele_age.pdf"), p, width = 7.5, height = 8.75, device = grDevices::cairo_pdf)
+OUTD <- Sys.getenv("OUTD", file.path(O, "figures")); ggsave(file.path(OUTD, "S15_Fig_allele_age.png"), p, width = 7.5, height = 8.75, dpi = 300, device = agg_png, bg = "white")
+ggsave(file.path(OUTD, "S15_Fig_allele_age.pdf"), p, width = 7.5, height = 8.75, device = grDevices::cairo_pdf)
 print(table(m$g, m$interval_assignment)); print(tn); print(table(unique(tr[, c("g", "type", "id")])[, c("g", "type")])); cat("done\n")

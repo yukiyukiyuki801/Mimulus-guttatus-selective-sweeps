@@ -2,7 +2,7 @@
 
 Purpose: list annotated genes in the reported diPloSHIC sweep windows, assign them to GO-defined trait categories, test functional enrichment with native g:Profiler g:SCS, and prepare data for featured loci (core SNP allele frequencies, EHH, regional statistics).
 
-Manuscript items: Fig 6A-E, S20 Fig A, S18 Table, S19 Table, S4 Data, S5 Data (Methods "Genes in sweep windows"; S1 Text Methods S6).
+Manuscript items: Fig 6A-E, S21 Fig A, S18 Table, S19 Table, S4 Data, S5 Data (Methods "Genes in sweep windows"; S1 Text Methods S6).
 
 Sweep windows throughout: 50-kb diPloSHIC targets with >= 200 within-group segregating SNPs and >= 30% callable, P(hard)+P(soft) >= 0.9, typed by the 3-fold rule (`CH4/selection_scans/hardsoft_colonization_hypotheses_20261112/results/H6_targets_with_SNP_counts.tsv`, from the sweep-calling analysis).
 
@@ -32,10 +32,10 @@ Sweep windows throughout: 50-kb diPloSHIC targets with >= 200 within-group segre
 11. `python shared_genes.py` -> `results/shared_genes_six_groups.tsv` (focal-enriched core allele frequency in all six groups from original calls; Fig 6C).
 12. `python summary_counts.py` -> `results/sweep_window_gene_category_summary.tsv` (S18 Table).
 
-### D. HSFA6b-like locus, S20 Fig A (`featured_locus_S20A/`)
+### D. HSFA6b-like locus, S21 Fig A (`featured_locus_S20A/`)
 13. `python haplotype_tables_prepare.py setup` then `... case <id>` (original `CH4/selection_scans/climate_candidate_haplotype_tables_20261111/software/prepare.py`): core SNP and EHH per candidate gene -> `cases/006_Migut.04G034600/EHH_decay.tsv`.
 14. `python map_core.py <gene>` and `python prepare_group_pies.py` (original `CH4/selection_scans/climate_candidate_gene_figures_20261111/software/`): core allele frequency in the six groups from original calls (DP >= 3, QUAL >= 30) -> `results/six_group_allele_frequencies.tsv`.
-S20 Fig A also uses the regional tracks of page 3 in `data_v2/`.
+S21 Fig A also uses the regional tracks of page 3 in `data_v2/`.
 
 ## Outputs used by figure and table scripts
 - fig6_genes.R / fig6_panels.R: `shared_genes_six_groups.tsv`, `data_v2/*`, `current_rules_significant_readable.tsv`, `sweep_genes_by_GO_category.tsv`.

@@ -41,7 +41,7 @@ Workspace: `salinity_scratch_archive_20260712/redo_new_vcf_939/` (archived copy 
 ### E. TESS3 at K = 3 (`tess3/`; Fig 1A strip, S1 Fig E)
 Root `population_structure/tess3_k3_fastmixture_comparison_20261108/`. `prepare.py` (662 plants, LD-pruned fourfold SNPs, coordinates, fastmixture K = 3 Q from the 10-replicate run, colour alignment) -> `controller.py launch` runs `fit.R` 10 times (tess3r 1.1.0, commit 1e333c2b8d6fdb59e52996d18276ee6ee1ab25a4; K = 3, projected least squares, lambda = 1, tol 1e-5, max 200 iterations, seeds 2026110801-2026110810; Albers projection) -> `controller.py report` (`report.py`, `extract_native_metrics.R`, `plot.R`, `map_panel_alignment.R`). Best start = lowest RMSE. Outputs `results/TESS3_K3_individual_ancestry_aligned.tsv`, `TESS3_fastmixture_Q_difference.tsv`, `TESS3_K3_descriptive_surface_grid.tsv`. `resource_helpers.py` handles Slurm submission/retries.
 
-### F. Merged populations and cross types (`populations_and_cross_types/`; S1 Table, S5 Table, S1 Data, S13 Fig)
+### F. Merged populations and cross types (`populations_and_cross_types/`; S1 Table, S5 Table, S1 Data, S14 Fig)
 19. `190_make_cladeaware_max20_diversity_inputs.py`: merges sites of the same clade within 50 km, 4-20 plants -> `population_diversity_662_corrected_4fold/merged50km_cladeaware_max20_min4.{sample,population}_metadata.tsv` (55 populations, 559 plants).
 20. `crosstype_audit.py`: cross type per plant from `samples_hutchinson.xlsx` plus user-supplied updates -> `selection_scans/sample_crosstype_audit_20261203/results/{all662,six_group}_sample_crosstype.tsv`.
 

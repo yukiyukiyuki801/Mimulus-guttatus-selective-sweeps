@@ -1,4 +1,4 @@
-# S13 Fig, the 55 populations used for the GEA (BayPass / WZA).
+# S14 Fig, the 55 populations used for the GEA (BayPass / WZA).
 # Rule (scripts/190_make_cladeaware_max20_diversity_inputs.py): the 662 accepted guttatus plants; sampling sites of the same IQ-TREE
 #   clade within 50 km are merged (single linkage), units with > 20 plants are split, units with < 4 plants are dropped -> 55 populations,
 #   559 plants (103 plants dropped). Files: population_diversity_662_corrected_4fold/merged50km_cladeaware_max20_min4.{population,sample}_metadata.tsv,
@@ -41,8 +41,8 @@ pA <- mapc("North") + L + annotate("path", x = zr[, 1], y = zr[, 2], linetype = 
 pZ <- mapc("North", box = zb, ttl = "North, enlarged (dashed box in A)") + theme(legend.position = "none")
 p <- (pA | pZ) / ((mapc("South") + L) | (mapc("Coast") + theme(legend.position = "none"))) + plot_layout(heights = c(1, 1)) +
   plot_annotation(tag_levels = "A") & theme(plot.tag = element_text(face = "bold", size = 11))
-ggsave(file.path(O, "figures/S13_Fig_gea_populations.png"), p, width = 7.5, height = 8.5, dpi = 300, device = agg_png, bg = "white")
-ggsave(file.path(O, "figures/S13_Fig_gea_populations.pdf"), p, width = 7.5, height = 8.5, device = grDevices::cairo_pdf)
+ggsave(file.path(O, "figures/S14_Fig_gea_populations.png"), p, width = 7.5, height = 8.5, dpi = 300, device = agg_png, bg = "white")
+ggsave(file.path(O, "figures/S14_Fig_gea_populations.pdf"), p, width = 7.5, height = 8.5, device = grDevices::cairo_pdf)
 write.table(data.frame(population = pm$population, clade = pm$clade, n_plants = pm$n_samples, n_sites = pm$n_popcodes, sites = pm$popcodes,
   latitude = round(pm$latitude, 4), longitude = round(pm$longitude, 4)), file.path(O, "results/S12_gea_populations.tsv"), sep = "	", quote = FALSE, row.names = FALSE)
 cat("done

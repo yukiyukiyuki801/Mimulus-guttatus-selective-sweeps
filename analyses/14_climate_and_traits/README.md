@@ -2,7 +2,7 @@
 
 Purpose: compare present-day climate and climate change since the Last Glacial Maximum (LGM) between derived and ancestral sites, and compare common-garden traits between derived and ancestral groups.
 
-Manuscript items: Fig 5D-F, S18 Fig, S19 Fig, S15 Table, S16 Table, S17 Table (Methods "Climate and common-garden traits"; S1 Text Methods S5).
+Manuscript items: Fig 5D-F, S19 Fig, S20 Fig, S15 Table, S16 Table, S17 Table (Methods "Climate and common-garden traits"; S1 Text Methods S5).
 
 ## A. Climate (`climate/`)
 Original location: `CH4/climate_paleo_20261201/` (final test script in `consistent_tests_20261208/`).

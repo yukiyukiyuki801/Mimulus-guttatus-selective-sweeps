@@ -2,8 +2,8 @@
 # main-text tables -> .docx via flextable (Arial 9 pt). Every table is also written as .tsv for checking.
 suppressPackageStartupMessages({library(openxlsx); library(flextable); library(officer)})
 F <- "/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4"; O <- file.path(F, "paper_figures_plosbio_20261204"); TD <- file.path(O, "tables")
-GL <- c(north_anc_node672 = "North ancestral", north_der_node968 = "North derived", south_anc_node1145_noSCH = "South ancestral",
-        south_der_node1194 = "South derived", coast_anc_node997 = "Coast ancestral", coast_der_node1057 = "Coast derived")
+GL <- c(north_anc_node672 = "North core", north_der_node968 = "North frontier", south_anc_node1145_noSCH = "South core",
+        south_der_node1194 = "South frontier", coast_anc_node997 = "Coast core", coast_der_node1057 = "Coast frontier")
 write_stable <- function(x, name, title, notes = character(), sheets = NULL) {
   # x: data.frame, or named list of data.frames (one sheet each)
   if (is.data.frame(x)) x <- setNames(list(x), "Table")
@@ -50,3 +50,5 @@ finish_data <- function(id) {
   x <- read.delim(f, check.names = FALSE, colClasses = "character", na.strings = character(), quote = ""); nt <- readLines(fn)
   write_data(x, id, nt[1], nt[-1])
 }
+to_cf <- function(x) { x <- as.character(x)   # old group labels (anc/der) -> core/frontier, as in style/ch4_palette.R
+  x <- sub("^(North|South|Coast) (anc|ancestral)$", "\\1 core", x); sub("^(North|South|Coast) (der|derived)$", "\\1 frontier", x) }

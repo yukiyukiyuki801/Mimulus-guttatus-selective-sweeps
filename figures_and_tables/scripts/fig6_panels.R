@@ -18,7 +18,7 @@ locus <- function(i, base = 8, parts = FALSE) {
   m <- P[i, ]; rd <- function(x) read.delim(file.path(V, sprintf("p%02d_%s.tsv", m$page, x)))
   fr <- rd("freq"); eh <- rd("ehh"); tr <- rd("tracks"); rf <- rd("refs"); gn <- rd("genes"); s0 <- m$window_start0; core <- m$core_position1
   tr$mid <- (tr$start + tr$end) / 2; tr$stat <- factor(SL[tr$stat], levels = SL); rf$stat <- factor(SL[rf$stat], levels = SL); rf <- rf[!is.na(rf$value), ]
-  tr$series <- factor(tr$series, levels = GROUP_ORDER); tr$lin <- ifelse(grepl("der", tr$series), "der", "anc"); tr <- tr[order(tr$series, tr$mid), ]
+  tr$series <- factor(to_cf(tr$series), levels = GROUP_ORDER); tr$lin <- ifelse(grepl("frontier", tr$series), "der", "anc"); tr <- tr[order(tr$series, tr$mid), ]
   lab <- data.frame(stat = factor(SL, levels = SL), x = (s0 - 245000) / 1e6)
   ptk <- ggplot(tr, aes(mid / 1e6, value)) + annotate("rect", xmin = s0 / 1e6, xmax = (s0 + 50000) / 1e6, ymin = -Inf, ymax = Inf, fill = "grey88") +
     geom_line(aes(colour = series, group = series), linewidth = 0.55) +
@@ -53,10 +53,10 @@ locus <- function(i, base = 8, parts = FALSE) {
     scale_colour_manual(values = c(`TRUE` = "#B8860B", `FALSE` = "grey40"), guide = "none") +
     scale_x_continuous(limits = c(s0, s0 + 50000) / 1e3, expand = c(0.01, 0), breaks = seq(s0, s0 + 50000, 25000) / 1e3) + scale_y_continuous(limits = c(min(gn$y) - 0.5, -0.5)) +
     labs(x = "Sweep window (kb)", y = NULL) + coord_cartesian(clip = "off") + theme_ch4(base) + theme(plot.margin = margin(2, 14, 2, 2), axis.text.y = element_blank(), axis.ticks.y = element_blank(), axis.line.y = element_blank())
-  fr$group <- factor(fr$group, levels = GROUP_ORDER)
+  fr$group <- factor(to_cf(fr$group), levels = GROUP_ORDER)
   pf <- ggplot(fr, aes(group, freq, colour = group, fill = group)) + geom_col(width = 0.6, linewidth = 0.6) +
     geom_text(aes(label = sprintf("%.2f", freq)), vjust = -0.4, size = TXT, colour = "grey20") +
-    scale_fill_manual(values = setNames(ifelse(grepl("der", GROUP_ORDER), "white", GROUP), GROUP_ORDER), guide = "none") + scale_colour_manual(values = GROUP, guide = "none") +
+    scale_fill_manual(values = setNames(ifelse(grepl("frontier", GROUP_ORDER), "white", GROUP), GROUP_ORDER), guide = "none") + scale_colour_manual(values = GROUP, guide = "none") +
     scale_y_continuous(limits = c(0, 1.12), breaks = c(0, 0.5, 1)) + scale_x_discrete(labels = function(x) sub(".* ", "", x)) +
     labs(x = NULL, y = paste0("Freq. ", m$enriched_base, " allele")) + theme_ch4(base)
   # EHH is a step function of distance: value holds from each marker outward to the next marker, on both sides of the core SNP
@@ -66,7 +66,7 @@ locus <- function(i, base = 8, parts = FALSE) {
   nh <- tapply(eh$n_haplotypes, eh$allele, max)
   z <- eh$distance_bp[eh$EHH >= 0.05] / 1e3; w <- max(1, max(abs(z)) * 1.1)
   pe <- ggplot(eh, aes(distance_bp / 1e3, EHH, colour = allele, group = interaction(allele, side))) + geom_step(direction = "hv", linewidth = 0.45) +
-    scale_colour_manual(values = c(`focal-enriched` = GROUP[[m$group]], other = "grey60"),
+    scale_colour_manual(values = c(`focal-enriched` = GROUP[[to_cf(m$group)]], other = "grey60"),
                         labels = c(sprintf("enriched\n(n = %d)", nh[["focal-enriched"]]), sprintf("other\n(n = %d)", nh[["other"]])), name = NULL) +
     coord_cartesian(xlim = c(-w, w)) + scale_y_continuous(breaks = c(0, 0.5, 1), limits = c(0, 1.02)) + labs(x = "kb from SNP", y = "EHH") + theme_ch4(base) +
     theme(legend.position = "top", legend.direction = "vertical", legend.justification = "left", legend.margin = margin(0, 0, 0, 0),
@@ -76,7 +76,7 @@ locus <- function(i, base = 8, parts = FALSE) {
 
 # ---------------- enrichment lollipop ----------------
 e <- read.delim(file.path(F, "selection_scans/sweep_gene_functional_annotation_20261111/gprofiler_gSCS/results/current_rules_significant_readable.tsv"))
-gle <- c(north_anc_node672 = "North anc", north_der_node968 = "North der", south_anc_node1145_noSCH = "South anc", south_der_node1194 = "South der")
+gle <- c(north_anc_node672 = "North core", north_der_node968 = "North frontier", south_anc_node1145_noSCH = "South core", south_der_node1194 = "South frontier")
 e$g <- gle[e$group]; e <- e[!is.na(e$g) & e$source %in% c("GO_BP", "KEGG_pathway", "Pfam") & e$distinct_windows >= 3, ]
 e <- e[order(e$g, e$sweep_set != "all", e$gSCS_adjusted_p), ]; e <- e[!duplicated(paste(e$g, e$term_name)), ]
 e$term <- e$term_name
@@ -85,7 +85,7 @@ both <- names(which(tapply(e$clade, e$term_name, function(x) length(unique(x)) =
 ord <- aggregate(x ~ term + term_name, e, function(v) v[which.max(abs(v))]); ord <- ord[order(ord$x), ]
 e$term <- factor(e$term, levels = ord$term[order(sign(ord$x), -abs(ord$x))])
 lab <- data.frame(term = levels(e$term)); lab$bold <- sub(" \\(.*", "", lab$term) %in% both
-e$g <- factor(e$g, levels = GROUP_ORDER[1:4]); lim <- max(abs(e$x)) * 1.1
+e$g <- factor(to_cf(e$g), levels = GROUP_ORDER[1:4]); lim <- max(abs(e$x)) * 1.1
 lollipop <- ggplot(e, aes(x, term, colour = g)) + geom_vline(xintercept = 0, colour = "grey30", linewidth = 0.3) +
   geom_vline(xintercept = c(-1, 1) * -log10(0.05), colour = "grey75", linewidth = 0.25, linetype = "dotted") +
   geom_segment(aes(x = 0, xend = x, yend = term), linewidth = 0.6) + geom_point(aes(size = distinct_windows)) +
@@ -97,11 +97,11 @@ lollipop <- ggplot(e, aes(x, term, colour = g)) + geom_vline(xintercept = 0, col
 
 # ---------------- function map ----------------
 h6 <- read.delim(file.path(F, "selection_scans/hardsoft_colonization_hypotheses_20261112/results/H6_targets_with_SNP_counts.tsv"))
-gl6 <- c(north_anc_node672 = "North anc", north_der_node968 = "North der", south_anc_node1145_noSCH = "South anc",
-         south_der_node1194 = "South der", coast_anc_node997 = "Coast anc", coast_der_node1057 = "Coast der")
+gl6 <- c(north_anc_node672 = "North core", north_der_node968 = "North frontier", south_anc_node1145_noSCH = "South core",
+         south_der_node1194 = "South frontier", coast_anc_node997 = "Coast core", coast_der_node1057 = "Coast frontier")
 len <- aggregate(end0 ~ chrom, h6, max); len$c <- as.integer(sub("Chr_", "", len$chrom))
-sw <- h6[h6$keep_primary %in% c(TRUE, "True") & h6$central_sweep_score >= 0.9, ]; sw$g <- gl6[sw$group]; sw$c <- as.integer(sub("Chr_", "", sw$chrom))
-fn <- read.delim(file.path(D, "go_categories/sweep_genes_by_GO_category.tsv")); fn$g <- fn$group; fn$c <- as.integer(sub("Chr_", "", fn$chrom))
+sw <- h6[h6$keep_primary %in% c(TRUE, "True") & h6$central_sweep_score >= 0.9, ]; sw$g <- to_cf(gl6[sw$group]); sw$c <- as.integer(sub("Chr_", "", sw$chrom))
+fn <- read.delim(file.path(D, "go_categories/sweep_genes_by_GO_category.tsv")); fn$g <- to_cf(fn$group); fn$c <- as.integer(sub("Chr_", "", fn$chrom))
 LET <- c("Flowering and reproduction" = "F", "Temperature response" = "T", "Water, osmotic and ABA response" = "W",
          "Phenylpropanoid, flavonoid, terpenoid and UV" = "P", "Cuticle and wax" = "C")
 fmap <- function(groups, tag) {
