@@ -22,7 +22,7 @@ pB <- ggplot(gn, aes(lin, local, colour = g)) + geom_hline(yintercept = 0, colou
   geom_boxplot(fill = NA, width = 0.6, outlier.shape = NA, linewidth = 0.35) +
   geom_point(aes(shape = g), position = position_jitter(width = 0.12, height = 0, seed = 1), size = 1.2, fill = "white") +
   geom_text(data = tt, aes(x = 1.5, y = Inf, label = lab), inherit.aes = FALSE, vjust = 1.3, size = TXT) + facet_wrap(~ clade, nrow = 1) +
-  scale_colour_manual(values = GROUP, guide = "none") + scale_shape_manual(values = c("North anc" = 16, "North der" = 1, "South anc" = 15, "South der" = 0, "Coast anc" = 17, "Coast der" = 2), guide = "none") +
+  scale_colour_manual(values = GROUP, guide = "none") + scale_shape_manual(values = c("North core" = 16, "North frontier" = 1, "South core" = 15, "South frontier" = 0, "Coast core" = 17, "Coast frontier" = 2), guide = "none") +
   scale_y_continuous(expand = expansion(c(0.05, 0.15))) + labs(x = NULL, y = "Local migration\nlog10(w / mean w)") + theme_ch4(B) + small8
 fig <- (pA | pB) + plot_layout(widths = c(1.2, 1)) + plot_annotation(tag_levels = "A") & theme(plot.tag = element_text(face = "bold", size = 10, family = "Helvetica"))
 OUTD <- Sys.getenv("OUTD", file.path(O, "figures"))

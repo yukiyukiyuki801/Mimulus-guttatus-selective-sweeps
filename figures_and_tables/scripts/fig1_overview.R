@@ -74,7 +74,7 @@ pc$g <- gl[pm$group[match(pc$IID, pm$BAM)]]
 LC <- setNames(sapply(CLADE, function(cc) grDevices::adjustcolor(cc, alpha.f = 0.35)), names(CLADE))
 pC <- ggplot(pc, aes(PC1, PC2)) + geom_point(data = pc[is.na(pc$g), ], aes(colour = clade), size = 0.7) + scale_colour_manual(values = LC, name = NULL) + guides(colour = guide_legend(override.aes = list(size = 1.5, alpha = 1))) +
   ggnewscale::new_scale_colour() + geom_point(data = pc[!is.na(pc$g), ], aes(fill = g, shape = sub(".* ", "", g)), size = 1.4, stroke = 0.3, colour = "black", alpha = 0.95) +
-  scale_fill_manual(values = GROUP, guide = "none") + scale_shape_manual(values = c(anc = 21, der = 24), labels = c(anc = "focal core", der = "focal frontier"), name = NULL) +
+  scale_fill_manual(values = GROUP, guide = "none") + scale_shape_manual(values = c(core = 21, frontier = 24), labels = c(core = "focal core", frontier = "focal frontier"), name = NULL) +
   guides(shape = guide_legend(override.aes = list(colour = "grey20", fill = "grey60", alpha = 1))) +
   labs(x = sprintf("PC1 (%.1f%%)", ve[1]), y = sprintf("PC2 (%.1f%%)", ve[2])) + theme_ch4(B) + small +
   theme(legend.position = "inside", legend.position.inside = c(0.01, 0.99), legend.justification = c(0, 1), legend.box = "horizontal",
@@ -104,8 +104,9 @@ pD <- ggplot() + geom_sf(data = world, fill = "grey95", colour = "grey60", linew
 # FEEMS map with focal groups (replaces the TESS3 surface; user)
 loc6$lin <- sub(".* ", "", loc6$g)
 pD <- pD + geom_point(data = loc6, aes(x, y, fill = g, shape = lin), size = 1.9, stroke = 0.35, colour = "grey10") +
-  scale_fill_manual(values = GROUP, name = NULL) + scale_shape_manual(values = c(anc = 21, der = 24), guide = "none") +
-  guides(fill = guide_legend(override.aes = list(shape = rep(c(21, 24), 3), size = 2), ncol = 2, order = 2))
+  scale_fill_manual(values = GROUP, name = NULL) + scale_shape_manual(values = c(core = 21, frontier = 24), guide = "none") +
+  guides(colour = guide_colourbar(order = 1), fill = guide_legend(override.aes = list(shape = rep(c(21, 24), 3), size = 2), ncol = 1, order = 2)) +
+  theme(legend.box = "horizontal", legend.box.just = "bottom", legend.spacing.x = unit(1.5, "mm"))   # group key to the right of the migration key (user, 14 Dec)
 pD$layers[[3]]$aes_params$colour <- "grey65"; pD$layers[[3]]$aes_params$size <- 0.25
 # ---- E: herodotools maps (0.5-degree cells, lineage ranges from per-lineage MaxEnt current ENMs, min 7 records; 23-lineage tree):
 #      lineage richness and mean relative lineage arrival depth (Grafen-depth tree). Focal groups as shapes. LGM refugia not shown (user). ----
