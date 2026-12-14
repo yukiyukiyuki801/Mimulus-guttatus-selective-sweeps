@@ -41,10 +41,12 @@ panel <- function(r) { cr <- C26[r, ]; k <- cr$k
     facet_wrap(~ group, ncol = 1, strip.position = "left") + scale_fill_manual(values = acol, guide = "none") +
     geom_text(data = pd[pd$allele == "nasutus-like", ], aes(x = 1, y = .5, label = sprintf("%.2f", v)), inherit.aes = FALSE, size = TXT, nudge_x = .9) +
     theme_void() + theme(strip.text.y.left = element_text(size = B, angle = 0, hjust = 1, family = "Helvetica"), panel.spacing = unit(2, "pt"), plot.margin = margin(0, 0, 0, 0))
-  ttl <- sprintf("%s  %s Mb  (%s)\n     %s", LETTERS[r], cr$win, type_line(cr$types), gene_line(cr$win))
+  ttl <- sprintf("%s Mb\n%s\n%s", cr$win, type_line(cr$types), gene_line(cr$win))
   (pt + pp + plot_layout(widths = c(2.4, 1))) + plot_annotation(title = ttl,
-    theme = theme(plot.title = element_text(size = B, hjust = 0, lineheight = 0.95, family = "Helvetica", margin = margin(b = 2)))) }
-pl <- lapply(seq_len(nrow(C26)), function(r) wrap_elements(full = panel(r)))
+    theme = theme(plot.title = element_text(size = B, hjust = 0, lineheight = 0.95, family = "Helvetica", margin = margin(b = 2, l = 12)))) }
+# panel letters as bold 10-pt tags, as in all other figures
+pl <- lapply(seq_len(nrow(C26)), function(r) wrap_elements(full = panel(r)) + labs(tag = LETTERS[r]) +
+  theme(plot.tag.position = c(0.005, 0.995), plot.tag = element_text(face = "bold", size = 10, family = "Helvetica", hjust = 0, vjust = 1)))
 # shared legend (dummy plot with the same fills)
 ld <- data.frame(k = factor(c(klab, "nasutus-like allele", "other allele"), levels = c(klab, "nasutus-like allele", "other allele")), x = 1)
 lg <- ggplot(ld, aes(x, x, fill = k)) + geom_tile() + scale_fill_manual(values = setNames(c(tcol, acol), levels(ld$k)), name = NULL) +
