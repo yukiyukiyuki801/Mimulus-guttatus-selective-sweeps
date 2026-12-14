@@ -1,7 +1,7 @@
 # Fig 5, focused on the main pattern.
 #   A  fitted FSC histories with the four derived-bottleneck strengths and the two shift onsets (results_summary/fig5_demography_epochs.tsv).
 #   B  SLiM soft share vs ancestral/derived shift ratio (broadened grid; derived shift 10 SD; effect SD 0.1; fitted bottleneck; onset 8,000
-#      gen), North and South. Point area = sweeps per replicate; settings with < 0.1 sweeps per replicate omitted. Reference lines (dotted) = observed
+#      gen), North and South. Point area = sweeps per replicate; settings without sweeps omitted. Reference lines (dotted) = observed
 #      diPloSHIC soft share (SNP-poor windows removed; P(hard)+P(soft) >= 0.9): thick translucent = 3-fold rule (as Fig 3); dotted = without
 #      the 3-fold rule (comparable to SLiM, which types every sweep).
 #   C  soft share vs effect SD (main grid; derived shift 10 SD; equal shifts or ancestral 5x; fitted bottleneck).
@@ -62,7 +62,7 @@ pA <- ggplot() + geom_rect(data = bn, aes(xmin = a, xmax = b, ymin = 250, ymax =
 # ---- B-D SLiM ----
 cs <- read.delim(file.path(SL, "fig5_cells.tsv")); cs <- cs[cs$grid != "noshift", ]
 cs$clade <- factor(tools::toTitleCase(cs$clade), levels = c("North", "South")); cs$g <- factor(to_cf(paste(cs$clade, cs$pop)), levels = GROUP_ORDER)
-cs$lin <- cs$pop; cs <- cs[cs$sweeps_per_rep >= 0.1, ]
+cs$lin <- cs$pop; cs <- cs[cs$sweeps_per_rep > 0, ]
 slim_sc <- list(scale_colour_manual(values = GROUP, name = NULL, drop = TRUE), scale_linetype_manual(values = LINETYPE, guide = "none"),
                 scale_size_area(max_size = 3, breaks = c(1, 10, 40), name = "Sweeps per\nreplicate"),
                 scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1)))
