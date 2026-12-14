@@ -5,4 +5,4 @@ cd /gpfs/ycga/work/coughlan/ps2327/mimulus/ch4/selection_scans/sweep_window_stat
 P=(north south coast); pair=${P[$((SLURM_ARRAY_TASK_ID/14))]}; c=$((SLURM_ARRAY_TASK_ID%14+1)); chrom=$(printf Chr_%02d $c)
 /gpfs/ycga/work/coughlan/ps2327/mimulus/ch4/tools/diploshic_env/bin/python software/xpehh_export.py $pair $c
 module load R/4.4.1-foss-2022b
-Rscript software/xpehh_scan.R $pair $chrom /vast/palmer/scratch/coughlan/ps2327/sweep_enrichment_xpehh_work 4 && rm -f /vast/palmer/scratch/coughlan/ps2327/sweep_enrichment_xpehh_work/${pair}_${chrom}_anc.u8 /vast/palmer/scratch/coughlan/ps2327/sweep_enrichment_xpehh_work/${pair}_${chrom}_der.u8
+Rscript software/xpehh_scan.R $pair $chrom /gpfs/gibbs/scratch/coughlan/ps2327/sweep_enrichment_xpehh_work 4 && rm -f /gpfs/gibbs/scratch/coughlan/ps2327/sweep_enrichment_xpehh_work/${pair}_${chrom}_anc.u8 /gpfs/gibbs/scratch/coughlan/ps2327/sweep_enrichment_xpehh_work/${pair}_${chrom}_der.u8

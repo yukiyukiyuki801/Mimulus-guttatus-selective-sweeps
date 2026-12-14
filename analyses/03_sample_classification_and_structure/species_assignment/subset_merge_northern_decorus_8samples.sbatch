@@ -14,11 +14,11 @@ threads="${SLURM_CPUS_PER_TASK:-50}"
 sample_count=8
 
 source_vcf="/home/mf2235/ycga_work/vcfs/allIndv_PlusPorch_rename.allSites.vcf.gz"
-site_vcf="/vast/palmer/scratch/coughlan/ps2327/overlap_samples_sites.max20missing.vcf.gz"
-keep_samples="/vast/palmer/scratch/coughlan/ps2327/northern_decorus_8samples.keep.txt"
+site_vcf="/gpfs/gibbs/scratch/coughlan/ps2327/overlap_samples_sites.max20missing.vcf.gz"
+keep_samples="/gpfs/gibbs/scratch/coughlan/ps2327/northern_decorus_8samples.keep.txt"
 
-subset_vcf="/vast/palmer/scratch/coughlan/ps2327/northern_decorus_${sample_count}samples.overlap_sites.vcf.gz"
-merged_vcf="/vast/palmer/scratch/coughlan/ps2327/merged_overlap_plus_northern_decorus_${sample_count}samples.vcf.gz"
+subset_vcf="/gpfs/gibbs/scratch/coughlan/ps2327/northern_decorus_${sample_count}samples.overlap_sites.vcf.gz"
+merged_vcf="/gpfs/gibbs/scratch/coughlan/ps2327/merged_overlap_plus_northern_decorus_${sample_count}samples.vcf.gz"
 
 if [[ ! -f "${source_vcf}.tbi" && ! -f "${source_vcf}.csi" ]]; then
     bcftools index --threads "${threads}" -f "${source_vcf}"

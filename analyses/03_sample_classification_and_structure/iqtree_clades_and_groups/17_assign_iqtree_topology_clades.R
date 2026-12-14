@@ -5,7 +5,7 @@ suppressPackageStartupMessages({
 })
 
 tree_file <- "/home/ps2327/ycga_work/mimulus/ch4/iqtree_plus_porch/guttatus_4fold_ldpruned_plusPorch.rooted_porch.contree"
-metadata_file <- "/vast/palmer/scratch/coughlan/ps2327/redo_new_vcf_939/939_with_population_names_with_adaptive_5_zone.reclassified.csv"
+metadata_file <- "/gpfs/gibbs/scratch/coughlan/ps2327/redo_new_vcf_939/939_with_population_names_with_adaptive_5_zone.reclassified.csv"
 out_dir <- "/home/ps2327/ycga_work/mimulus/ch4/iqtree_plus_porch/clade_annotation"
 
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)

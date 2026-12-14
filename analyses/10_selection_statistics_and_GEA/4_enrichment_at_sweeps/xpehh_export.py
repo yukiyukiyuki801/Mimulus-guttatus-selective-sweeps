@@ -4,7 +4,7 @@ import json,numpy as np,glob,sys
 from pathlib import Path
 B=Path('/gpfs/ycga/work/coughlan/ps2327/mimulus/ch4/selection_scans')
 PAIRS={'north':B/'relate_north_current_windows_20261107','coast':B/'relate_coast_south_extension_20261110/coast','south':B/'relate_coast_south_extension_20261110/south'}
-pair,c=sys.argv[1],int(sys.argv[2]);root=PAIRS[pair];chrom=f'Chr_{c:02d}';W=Path('/vast/palmer/scratch/coughlan/ps2327/sweep_enrichment_xpehh_work')
+pair,c=sys.argv[1],int(sys.argv[2]);root=PAIRS[pair];chrom=f'Chr_{c:02d}';W=Path('/gpfs/gibbs/scratch/coughlan/ps2327/sweep_enrichment_xpehh_work')
 na=len(json.loads((root/'design/contract.json').read_text())['groups']['anc'])
 parts=[np.load(f) for f in sorted(glob.glob(str(root/'inputs'/chrom/'block_*.npz')))]
 pos=np.concatenate([z['positions'] for z in parts]);h=np.concatenate([z['haplotypes'] for z in parts]).astype(np.uint8)

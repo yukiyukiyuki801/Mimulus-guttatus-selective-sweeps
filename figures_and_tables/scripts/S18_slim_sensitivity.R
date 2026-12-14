@@ -30,7 +30,7 @@ obl <- function(d) list(geom_hline(data = d, aes(yintercept = no3, colour = g, a
 # ---- B-D SLiM ----
 cs <- read.delim(file.path(SL, "fig5_cells.tsv")); cs <- cs[cs$grid != "noshift", ]
 cs$clade <- factor(tools::toTitleCase(cs$clade), levels = c("North", "South")); cs$g <- factor(to_cf(paste(cs$clade, cs$pop)), levels = GROUP_ORDER)
-cs$lin <- cs$pop; cs <- cs[cs$sweeps_per_rep >= 0.2, ]
+cs$lin <- cs$pop; cs <- cs[cs$sweeps_per_rep >= 0.1, ]
 slim_sc <- list(scale_colour_manual(values = GROUP, name = NULL, drop = TRUE), scale_linetype_manual(values = LINETYPE, guide = "none"),
                 scale_size_area(max_size = 3, breaks = c(1, 10, 40), name = "Sweeps per\nreplicate"),
                 scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.5, 1)))

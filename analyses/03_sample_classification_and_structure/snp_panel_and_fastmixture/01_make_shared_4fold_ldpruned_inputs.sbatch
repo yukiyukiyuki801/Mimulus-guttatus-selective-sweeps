@@ -18,7 +18,7 @@ module load PLINK/2_avx2_20221024 || module load PLINK/1.9b_6.21-x86_64 || true
 THREADS="${SLURM_CPUS_PER_TASK:-32}"
 
 CH4="/home/ps2327/ycga_work/mimulus/ch4"
-METADATA="/vast/palmer/scratch/coughlan/ps2327/redo_new_vcf_939/939_with_population_names_with_adaptive_5_zone.reclassified.csv"
+METADATA="/gpfs/gibbs/scratch/coughlan/ps2327/redo_new_vcf_939/939_with_population_names_with_adaptive_5_zone.reclassified.csv"
 
 # Filtered all-sites Hutchinson VCF. This is the main source for guttatus samples.
 HUTCH_ALLSITES="${CH4}/hutchinson_allsites.m50q30maf1dp3rm35MinDP5MaxDP20.recode.vcf.gz"
